@@ -416,8 +416,11 @@ select { max-width: 100%; }
 .内容区 {
   flex: 1 1 auto; min-height: 0;
   overflow-y: auto; overflow-x: hidden;
-  padding: 10px; -webkit-overflow-scrolling: touch;
-}/* 每个页签一个独立容器，非当前页 display:none —— 不堆在一个块里 */
+  /* v1.4.1：底部留出「页签高 + 8px」，否则内容最后一行（背包的「饰物」）会被页签遮住 */
+  padding: 10px 10px calc(48px + 8px);
+  -webkit-overflow-scrolling: touch;
+}
+/* 每个页签一个独立容器，非当前页 display:none —— 不堆在一个块里 */
 .内容区 .页 { display: none; }
 .内容区 .页.当前 { display: block; }
 
@@ -616,11 +619,9 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
   .屏幕 { padding: 8px; }
   #主界面 { padding: 0; }
   .顶部块 { padding: 0 6px; }
-  .行动区 { padding: 6px 6px 4px; }
-  .内容区 { padding: 8px 6px; }
   .顶部块 .日志区 { height: 19vh; min-height: 104px; max-height: 22vh; }
   .行动区 { padding: 6px 6px 4px; }
-  .内容区 { padding: 8px 6px; }
+  .内容区 { padding: 8px 6px calc(46px + 8px); }
   /* v1.3：手机上一屏要塞下 顶部块 + 行动区 + 内容区 + 页签；
      日志 30vh + 5 个按钮两列时内容区只剩 32px。这里把日志与按钮各收一收，
      实测 390×844 下内容区从 32px 回到 220px 上下。 */

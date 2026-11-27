@@ -503,6 +503,14 @@
             状态条.classList.toggle('隐藏', !是修练);
             状态条.style.display = 是修练 ? '' : 'none';
         }
+        // v1.4.1：日志块 / 行动区（打坐·闭关·休息·突破·触发事件）/ 元气行
+        //         也只在修练页渲染——其他页只剩页头 + 自己的内容
+        ['日志块', '行动块'].forEach(function (id) {
+            const 块 = $(id);
+            if (!块) return;
+            块.classList.toggle('隐藏', !是修练);
+            块.style.display = 是修练 ? '' : 'none';
+        });
         const 页头 = $('页头');
         if (页头) {
             页头.classList.toggle('隐藏', 是修练);

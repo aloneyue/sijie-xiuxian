@@ -452,22 +452,44 @@ async function 弹窗状态() {
                 项.click(); return 1;
             })()`);
             await 小睡(450);
+
+            /* ---------- v1.4.1：页面职责分离 ---------- */
+            const 修练相关 = await 求值(`(()=>{
+                const 可见 = (e) => e && e.getBoundingClientRect().height > 0;
+                return {
+                    操作按钮数: Array.prototype.filter.call(document.querySelectorAll('.修为操作 [data-操作]'), 可见).length,
+                    全部操作按钮数: document.querySelectorAll('[data-操作]').length,
+                    日志高: (function(){const e=document.getElementById('日志列表'); return e?Math.round(e.getBoundingClientRect().height):-1;})(),
+                    日志块高: (function(){const e=document.getElementById('日志块'); return e?Math.round(e.getBoundingClientRect().height):-1;})(),
+                    行动块高: (function(){const e=document.getElementById('行动块'); return e?Math.round(e.getBoundingClientRect().height):-1;})(),
+                    元气行: (function(){const e=document.getElementById('行动提示'); return e?Math.round(e.getBoundingClientRect().height):-1;})()
+                };
+            })()`);
+            步骤('背包页的修炼相关元素', JSON.stringify(修练相关));
+            if (修练相关.操作按钮数 !== 0) 记录.文本问题.push('背包页仍有 ' + 修练相关.操作按钮数 + ' 个 [data-操作] 按钮可见');
+            if (修练相关.日志高 !== 0) 记录.文本问题.push('背包页仍显示日志列表（高 ' + 修练相关.日志高 + '）');
+            if (修练相关.日志块高 !== 0) 记录.文本问题.push('背包页仍显示日志块（高 ' + 修练相关.日志块高 + '）');
+            if (修练相关.行动块高 !== 0) 记录.文本问题.push('背包页仍显示行动区（高 ' + 修练相关.行动块高 + '）');
+            if (修练相关.元气行 !== 0) 记录.文本问题.push('背包页仍显示元气行（高 ' + 修练相关.元气行 + '）');
+
             const 背包页 = await 求值(`(()=>{
                 const d = document.getElementById('抽屉');
                 const 状态条 = document.getElementById('状态条');
                 const 页头 = document.getElementById('页头');
                 const 内容 = document.getElementById('内容区');
                 const 页 = document.getElementById('页-背包');
+                const 签 = document.getElementById('页签');
                 return {
                     抽屉开: d ? d.classList.contains('开') : null,
                     当前页: 页 ? (getComputedStyle(页).display !== 'none') : null,
                     状态条高: 状态条 ? Math.round(状态条.getBoundingClientRect().height) : -1,
-                    状态条显示: 状态条 ? getComputedStyle(状态条).display : null,
                     页头高: 页头 ? Math.round(页头.getBoundingClientRect().height) : -1,
                     页头名: (document.getElementById('页头名')||{}).textContent || '',
-                    页头财: (document.getElementById('页头灵石')||{}).textContent || '',
                     内容区高: 内容 ? Math.round(内容.getBoundingClientRect().height) : -1,
-                    横滚: document.documentElement.scrollWidth > window.innerWidth + 1
+                    横滚: document.documentElement.scrollWidth > window.innerWidth + 1,
+                    内容横滚: 内容 ? 内容.scrollWidth > 内容.clientWidth + 1 : null,
+                    内容底: 内容 ? Math.round(内容.getBoundingClientRect().bottom) : -1,
+                    页签顶: 签 ? Math.round(签.getBoundingClientRect().top) : -1
                 };
             })()`);
             步骤('点「背包」之后', JSON.stringify(背包页));
@@ -476,9 +498,55 @@ async function 弹窗状态() {
             if (!(背包页.状态条高 === 0)) 记录.文本问题.push('背包页仍在显示状态条（高 ' + 背包页.状态条高 + '）');
             if (!(背包页.页头高 > 0 && 背包页.页头高 <= 56)) 记录.文本问题.push('背包页页头高度不在 1—56px：' + 背包页.页头高);
             if (背包页.页头名 !== '背包') 记录.文本问题.push('页头左边不是页名：' + 背包页.页头名);
-            if (!(背包页.内容区高 >= 340)) 记录.横向溢出.push('背包页内容区只有 ' + 背包页.内容区高 + 'px（要求 ≥340）');
+            if (!(背包页.内容区高 >= 470)) 记录.横向溢出.push('背包页内容区只有 ' + 背包页.内容区高 + 'px（要求 ≥470）');
             if (背包页.横滚) 记录.横向溢出.push('背包页出现横向滚动');
-            await 后图('背包页_无状态条');
+            if (背包页.内容横滚) 记录.横向溢出.push('背包页内容区出现横向滚动');
+            if (背包页.内容底 > 背包页.页签顶) 记录.横向溢出.push('背包页内容底部(' + 背包页.内容底 + ')压住了页签(' + 背包页.页签顶 + ')');
+            await 后图('背包页_只有装备');
+
+            // 其余 6 个非修练页：内容区都 ≥470、无横滚、不压页签
+            const 其余结果 = {};
+            for (const 页名 of ['地图', '坊市', '执事堂', '委托', '秘境', '炼丹']) {
+                await 求值(`(()=>{ 四界.界面.切页('${页名}'); return 1; })()`);
+                await 小睡(260);
+                const r = await 求值(`(()=>{
+                    const 内容 = document.getElementById('内容区');
+                    const 签 = document.getElementById('页签');
+                    const 可见 = (e) => e && e.getBoundingClientRect().height > 0;
+                    return {
+                        高: 内容 ? Math.round(内容.getBoundingClientRect().height) : -1,
+                        横滚: 内容 ? 内容.scrollWidth > 内容.clientWidth + 1 : null,
+                        底: 内容 ? Math.round(内容.getBoundingClientRect().bottom) : -1,
+                        签顶: 签 ? Math.round(签.getBoundingClientRect().top) : -1,
+                        按钮数: Array.prototype.filter.call(document.querySelectorAll('.修为操作 [data-操作]'), 可见).length,
+                        页头名: (document.getElementById('页头名')||{}).textContent || ''
+                    };
+                })()`);
+                其余结果[页名] = r.高;
+                if (!(r.高 >= 470)) 记录.横向溢出.push(页名 + '页内容区只有 ' + r.高 + 'px（要求 ≥470）');
+                if (r.横滚) 记录.横向溢出.push(页名 + '页内容区出现横向滚动');
+                if (r.底 > r.签顶) 记录.横向溢出.push(页名 + '页内容底部压住页签');
+                if (r.按钮数 !== 0) 记录.文本问题.push(页名 + '页仍有可见的 [data-操作] 按钮 ' + r.按钮数 + ' 个');
+                if (r.页头名 !== 页名) 记录.文本问题.push(页名 + '页页头名不对：' + r.页头名);
+            }
+            步骤('7 个非修练页内容区高', JSON.stringify(Object.assign({ 背包: 背包页.内容区高 }, 其余结果)));
+
+            // 回修练页：日志/行动区恢复
+            await 求值(`(()=>{ 四界.界面.切页('修炼'); return 1; })()`);
+            await 小睡(250);
+            const 修炼恢复 = await 求值(`(()=>{
+                const 可见 = (e) => e && e.getBoundingClientRect().height > 0;
+                return {
+                    按钮数: Array.prototype.filter.call(document.querySelectorAll('.修为操作 [data-操作]'), 可见).length,
+                    行动文案: Array.prototype.filter.call(document.querySelectorAll('.修为操作 [data-操作]'), 可见).map(function(b){return b.dataset.操作;}).join('/'),
+                    日志高: (function(){const e=document.getElementById('日志列表'); return e?Math.round(e.getBoundingClientRect().height):-1;})(),
+                    行动块高: (function(){const e=document.getElementById('行动块'); return e?Math.round(e.getBoundingClientRect().height):-1;})()
+                };
+            })()`);
+            步骤('切回修练页', JSON.stringify(修炼恢复));
+            if (修炼恢复.按钮数 < 5) 记录.文本问题.push('切回修练页后行动按钮没恢复（' + 修炼恢复.按钮数 + ' 个）');
+            if (!(修炼恢复.日志高 > 0)) 记录.文本问题.push('切回修练页后日志没恢复');
+            await 后图('修练页_日志与行动区');
 
             // Esc 关抽屉
             await 点选('#菜单按钮', '☰ 再开一次');
@@ -625,11 +693,33 @@ async function 弹窗状态() {
         await 小睡(1500);
         const 进度1 = await 求值('(()=>Math.round(四界.主控.运功进度()*100))()');
         await 点选('#页签 [data-页="背包"]', '切到背包页');
-        await 小睡(1500);
+        await 小睡(3000);
         const 背包页进度 = await 求值('(()=>Math.round(四界.主控.运功进度()*100))()');
+        // v1.4.1：打坐中切到背包页——看不到行动按钮、也看不到日志，但计时仍在走
+        const 背包侧 = await 求值(`(()=>{
+            const 可见 = (e) => e && e.getBoundingClientRect().height > 0;
+            return {
+                行动按钮: Array.prototype.filter.call(document.querySelectorAll('.修为操作 [data-操作]'), 可见).length,
+                日志高: (function(){const e=document.getElementById('日志列表'); return e?Math.round(e.getBoundingClientRect().height):-1;})(),
+                进度: Math.round(四界.主控.运功进度()*100)
+            };
+        })()`);
+        步骤('背包页上看到的（打坐中）', JSON.stringify(背包侧));
+        if (背包侧.行动按钮 !== 0) 记录.文本问题.push('打坐中切到背包页仍能看到行动按钮');
+        if (背包侧.日志高 !== 0) 记录.文本问题.push('打坐中切到背包页仍能看到日志');
+        await 后图('打坐中切到背包页');
         await 点选('#页签 [data-页="修炼"]', '切回修炼页');
         await 小睡(200);
         const 进度2 = await 求值('(()=>Math.round(四界.主控.运功进度()*100))()');
+        const 切回态 = await 求值(`(()=>({
+            进度宽: ((document.getElementById('行动进度')||{}).style||{}).width || '',
+            提示: (document.getElementById('行动提示')||{}).textContent || '',
+            日志高: (function(){const e=document.getElementById('日志列表'); return e?Math.round(e.getBoundingClientRect().height):-1;})()
+        }))()`);
+        步骤('切回修练页的进行中状态', JSON.stringify(切回态));
+        if (!/吐纳中|闭关中/.test(切回态.提示)) 记录.文本问题.push('切回修练页看不到「吐纳中…」：' + 切回态.提示);
+        if (!(切回态.日志高 > 0)) 记录.文本问题.push('切回修练页后日志没恢复');
+        await 截图('05d_打坐中切到背包再切回');
         步骤('进度：1.5s / 切背包后 3s / 切回', 进度1 + '% → ' + 背包页进度 + '% → ' + 进度2 + '%');
         if (!(背包页进度 > 进度1 && 进度2 >= 背包页进度)) {
             记录.文本问题.push('切页签后打坐进度没有继续：' + 进度1 + '% → ' + 背包页进度 + '% → ' + 进度2 + '%');
@@ -815,7 +905,8 @@ async function 弹窗状态() {
         if (!(布局.内容区 >= 180)) {
             记录.横向溢出.push('内容区太矮（' + 布局.内容区 + 'px）：顶部块 ' + 布局.顶部块 + ' / 行动区 ' + 布局.行动区 + ' / 页签 ' + 布局.页签);
         }
-        if (!(布局.日志 >= 80)) 记录.文本问题.push('日志区太矮或不显示：' + 布局.日志);
+        // v1.4.1：此处处于「背包」页，日志区应当已隐藏（高 0），而不是“太矮”
+        if (布局.日志 !== 0) 记录.文本问题.push('非修练页的日志区高度应 0，实测 ' + 布局.日志);
         const 可见数 = Object.keys(页可见).filter(k => 页可见[k] === true).length;
         if (可见数 !== 1) 记录.文本问题.push('同一时刻应只有 1 个页可见，实际 ' + 可见数 + ' 个：' + JSON.stringify(页可见));
 

@@ -119,15 +119,15 @@
       </div>
     </section>
 
-    <!-- 日志：状态条之下、行动按钮之上（v1.1 需求①） -->
-    <section class="日志区">
+    <!-- 日志：v1.4.1 起只在「修练」页渲染（其他页一个字不得出现修练相关元素） -->
+    <section class="日志区" id="日志块">
       <div class="日志头">日志 <button id="清日志" class="小按钮">清空</button></div>
       <div id="日志列表" class="日志列表"></div>
     </section>
   </div>
 
-  <!-- 行动按钮 -->
-  <div class="行动区">
+  <!-- 行动按钮：v1.4.1 起只在「修练」页渲染 -->
+  <div class="行动区" id="行动块">
     <div class="进度槽"><div id="行动进度" class="进度填"></div></div>
     <div class="修为操作">
       <button class="按钮 主按钮" data-操作="打坐">打坐</button>
