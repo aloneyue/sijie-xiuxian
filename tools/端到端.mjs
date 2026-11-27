@@ -253,28 +253,135 @@ async function 弹窗状态() {
         步骤('打开 index.html', await 求值('document.title'));
         await 检查横向溢出('首屏 390×844');
         await 扫描文本('首屏');
+        console.log('\n=== 2. 开局三步向导（v1.2）===');
 
-        console.log('\n=== 2. 取名 / 选属性 / 掷资质 ===');
-        await 点选('#姓名输入', '姓名输入框');
-        await cdp.发('Input.insertText', { text: '李四' }, sid);
-        步骤('输入道号', await 求值('document.getElementById("姓名输入").value'));
-        await 点选('#属性选择 .属性钮', '第一个五行属性按钮');
-        步骤('选 1 个属性', await 求值('document.getElementById("属性说明").textContent'));
-        await 点选('#掷资质', '掷资质按钮');
-        步骤('掷资质', await 求值('document.getElementById("资质结果").textContent + "｜" + document.getElementById("资质说明").textContent'));
-        await 截图('02_开局屏填好');
+        // ---- 第 1 步 · 道号 ----
+        const 步1 = await 求值(`(()=>{
+            const r = { 步: document.querySelectorAll('#步骤条 .步骤点').length, 当前: '' };
+            const 点 = document.querySelectorAll('#步骤条 .步骤点');
+            点.forEach(function(p){ if (p.classList.contains('当前')) r.当前 = p.textContent; });
+            r.步1显 = !document.getElementById('步-1').classList.contains('隐藏');
+            r.步2显 = !document.getElementById('步-2').classList.contains('隐藏');
+            r.下一步禁用 = !!document.getElementById('步1下一步').disabled;
+            r.建议数 = document.querySelectorAll('#建议名 .建议钮:not(.换一批)').length;
+            r.不需滚 = document.documentElement.scrollHeight <= window.innerHeight + 8;
+            return r;
+        })()`);
+        步骤('第 1 步状态', JSON.stringify(步1));
+        if (步1.步 !== 3) 记录.文本问题.push('步骤指示不是 3 个点：' + 步1.步);
+        if (步1.当前.indexOf('1/3') < 0) 记录.文本问题.push('第 1 步的步骤点没高亮 1/3，实际 ' + 步1.当前);
+        if (!步1.步1显 || 步1.步2显) 记录.文本问题.push('第 1 步时步骤块显示状态不对');
+        if (!步1.下一步禁用) 记录.文本问题.push('没输入道号时「下一步」竟然可点');
+        if (步1.建议数 !== 3) 记录.文本问题.push('建议道号不是 3 个，实际 ' + 步1.建议数);
+        if (!步1.不需滚) 记录.文本问题.push('第 1 步需要滚动（scrollHeight > innerHeight+8）');
+        await 后图('开局1_道号');
 
-        const 可开局 = await 求值('!document.getElementById("开局按钮").disabled');
-        if (!可开局) throw new Error('开局按钮仍是 disabled，流程走不下去');
+        // 点一个建议名填进去
+        await 点选('#建议名 .建议钮', '建议道号');
+        const 名 = await 求值('document.getElementById("姓名输入").value');
+        步骤('点建议名后输入框', 名);
+        if (!名) 记录.文本问题.push('点建议名没有填进输入框');
+        await 点选('#步1下一步', '第 1 步「下一步」');
+        await 小睡(200);
+
+        // ---- 第 2 步 · 属性（只显示属性） ----
+        const 步2 = await 求值(`(()=>{
+            const 点 = document.querySelectorAll('#步骤条 .步骤点');
+            let 当前=''; 点.forEach(function(p){ if(p.classList.contains('当前')) 当前=p.textContent; });
+            return {
+                当前: 当前,
+                步2显: !document.getElementById('步-2').classList.contains('隐藏'),
+                下一步禁用: !!document.getElementById('步2下一步').disabled,
+                提示: document.getElementById('属性说明').textContent,
+                属性钮数: document.querySelectorAll('#属性选择 .属性钮').length,
+                属性钮文案: Array.prototype.map.call(document.querySelectorAll('#属性选择 .属性钮'), function(b){return b.textContent;}),
+                不需滚: document.documentElement.scrollHeight <= window.innerHeight + 8
+            };
+        })()`);
+        步骤('第 2 步状态', JSON.stringify({ 当前: 步2.当前, 提示: 步2.提示, 钮数: 步2.属性钮数 }));
+        步骤('属性按钮文案', 步2.属性钮文案.join(' | '));
+        if (步2.当前.indexOf('2/3') < 0) 记录.文本问题.push('第 2 步的步骤点没高亮 2/3，实际 ' + 步2.当前);
+        if (!步2.步2显) 记录.文本问题.push('第 2 步没显示');
+        if (!步2.下一步禁用) 记录.文本问题.push('未选属性时「下一步」竟然可点');
+        if (步2.属性钮数 !== 5) 记录.文本问题.push('属性按钮不是 5 个，实际 ' + 步2.属性钮数);
+        if (!步2.不需滚) 记录.文本问题.push('第 2 步需要滚动');
+        // 属性页只显示属性：不得出现机制长句
+        if (/每多一种|修炼速度|觉醒/.test(步2.提示)) 记录.文本问题.push('属性页出现了机制长句：' + 步2.提示);
+        await 后图('开局2_属性');
+
+        // 选 3 种 → 效率 67%
+        const 钮们 = await 求值('document.querySelectorAll("#属性选择 .属性钮").length');
+        for (let i = 0; i < 3; i++) await 点选('#属性选择 .属性钮:nth-child(' + (i + 1) + ')', '属性按钮 #' + (i + 1));
+        const 三选 = await 求值(`(()=>({
+            提示: document.getElementById('属性说明').textContent,
+            下一步禁用: !!document.getElementById('步2下一步').disabled,
+            选中数: document.querySelectorAll('#属性选择 .属性钮.选中').length
+        }))()`);
+        步骤('选 3 种后', JSON.stringify(三选));
+        if (!/已选 3 种/.test(三选.提示)) 记录.文本问题.push('选 3 种后提示不对：' + 三选.提示);
+        if (!/×67%/.test(三选.提示)) 记录.文本问题.push('选 3 种后效率不是 67%（1−0.11×3）：' + 三选.提示);
+        if (三选.选中数 !== 3) 记录.文本问题.push('选中态数量不对：' + 三选.选中数);
+        if (三选.下一步禁用) 记录.文本问题.push('选了属性后「下一步」仍禁用');
+        await 截图('02_开局_选属性_3种67%');
+        await 点选('#步2下一步', '第 2 步「下一步」');
+        await 小睡(200);
+
+        // ---- 第 3 步 · 资质 ----
+        const 步3 = await 求值(`(()=>{
+            const 点 = document.querySelectorAll('#步骤条 .步骤点');
+            let 当前=''; 点.forEach(function(p){ if(p.classList.contains('当前')) 当前=p.textContent; });
+            return {
+                当前: 当前,
+                掷文案: document.getElementById('掷资质').textContent,
+                随文案: document.getElementById('随机资质').textContent,
+                掷禁用: !!document.getElementById('掷资质').disabled,
+                随禁用: !!document.getElementById('随机资质').disabled,
+                开禁用: !!document.getElementById('开局按钮').disabled,
+                不需滚: document.documentElement.scrollHeight <= window.innerHeight + 8
+            };
+        })()`);
+        步骤('第 3 步状态', JSON.stringify(步3));
+        if (步3.当前.indexOf('3/3') < 0) 记录.文本问题.push('第 3 步的步骤点没高亮 3/3，实际 ' + 步3.当前);
+        if (步3.掷文案 !== '掷资质' || 步3.随文案 !== '随机总资质') 记录.文本问题.push('资质两个按钮文案不对：' + 步3.掷文案 + ' / ' + 步3.随文案);
+        if (步3.掷禁用 || 步3.随禁用) 记录.文本问题.push('资质按钮初始就被禁用了');
+        if (!步3.开禁用) 记录.文本问题.push('未定资质时「开始修行」竟然可点');
+        if (!步3.不需滚) 记录.文本问题.push('第 3 步需要滚动');
+        await 后图('开局3_资质');
+
+        // 随机总资质：一次落定 30—99、按钮变「已随机：XX」、两个都禁用
+        await 点选('#随机资质', '随机总资质');
+        await 小睡(150);
+        const 随机后 = await 求值(`(()=>({
+            值: parseInt(document.getElementById('资质结果').textContent,10),
+            掷文案: document.getElementById('掷资质').textContent,
+            随文案: document.getElementById('随机资质').textContent,
+            掷禁用: !!document.getElementById('掷资质').disabled,
+            随禁用: !!document.getElementById('随机资质').disabled,
+            品阶: document.getElementById('资质品阶').textContent,
+            说明: document.getElementById('资质说明').textContent,
+            开禁用: !!document.getElementById('开局按钮').disabled
+        }))()`);
+        步骤('随机总资质后', JSON.stringify(随机后));
+        if (!(随机后.值 >= 30 && 随机后.值 <= 99)) 记录.文本问题.push('随机总资质不在 30—99：' + 随机后.值);
+        if (随机后.随文案.indexOf('已随机：') < 0) 记录.文本问题.push('随机按钮没变成「已随机：XX」：' + 随机后.随文案);
+        if (!随机后.掷禁用 || !随机后.随禁用) 记录.文本问题.push('用后两个资质按钮没同时禁用');
+        if (随机后.开禁用) 记录.文本问题.push('有资质后「开始修行」仍禁用');
+        // 不展示觉醒条件
+        const 资质文案 = 随机后.品阶 + '｜' + 随机后.说明;
+        ['混沌体', '觉醒概率', '资质>90', '资质 > 90'].forEach(function (w) {
+            if (资质文案.indexOf(w) >= 0) 记录.文本问题.push('资质区出现了「' + w + '」：' + 资质文案);
+        });
+        await 后图('开局3_资质_已随机');
+        await 截图('02b_资质_两种方式');
+
         await 点选('#开局按钮', '开始修行');
-        await 小睡(300);
+        await 小睡(400);
         步骤('开始修行', await 求值('document.getElementById("头名").textContent + "／" + document.getElementById("头境界").textContent'));
         await 截图('03_开局完成');
         await 检查横向溢出('主界面 390×844');
         await 扫描文本('主界面');
 
-
-        /* ================= v1.1 新增流程 ================= */
+        /* ================= v1.1/v1.2 行动与时间 ================= */
         console.log('\n=== 3. 打坐一次：8 秒现实时间 + 结算 ===');
         const 打坐前 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 天数:r.天数, 元气:r.元气, 冷却:r.打坐冷却旬};})()');
         const 毫秒 = await 求值('四界.主控.打坐毫秒()');
@@ -284,22 +391,26 @@ async function 弹窗状态() {
         await 点选('.修为操作 [data-操作="打坐"]', '打坐按钮');
         await 小睡(2200);
         const 进行中 = await 求值(`(()=>{
-            const b=document.querySelector('.修为操作 [data-操作="打坐"]');
+            const 钮 = {};
+            document.querySelectorAll('.修为操作 [data-操作]').forEach(function(b){ 钮[b.dataset.操作] = !!b.disabled; });
             const t=(document.getElementById('行动提示')||{}).textContent||'';
             const w=(document.getElementById('行动进度')||{}).style||{};
-            return { 禁用: !!b.disabled, 提示: t, 进度宽: w.width||'' };
+            return { 禁用表: 钮, 提示: t, 进度宽: w.width||'' };
         })()`);
         步骤('吐纳进行中（约 2.2s）', JSON.stringify(进行中));
-        if (!进行中.禁用) 记录.命中失败.push('打坐进行中按钮没有被禁用（会重复结算）');
+        // v1.2：只锁打坐，其余全可点
+        if (!进行中.禁用表.打坐) 记录.命中失败.push('打坐进行中「打坐」按钮没有禁用（会重复结算）');
+        ['闭关', '休息', '突破', '事件'].forEach(function (k) {
+            if (进行中.禁用表[k]) 记录.命中失败.push('打坐进行中「' + k + '」被禁用了（v1.2 要求可点）');
+        });
         if (!/吐纳中|闭关中/.test(进行中.提示)) 记录.文本问题.push('进行中没有显示「吐纳中…」倒计时：' + 进行中.提示);
         await 后图('打坐进行中');
+        await 截图('04_打坐进行中_其他按钮可点');
 
-        // 连点 10 次：运功中按钮 disabled，不得叠加
-        for (let i = 0; i < 10; i++) {
-            await 求值(`(()=>{const b=document.querySelector('.修为操作 [data-操作="打坐"]'); if(b) b.click(); return 1;})()`);
-        }
-        await 小睡(6800);   // 等剩余部分走完
-        const 打坐后 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 天数:r.天数, 元气:r.元气, 冷却:r.打坐冷却旬, 日志:(r.日志||[]).length};})()');
+        // 连点打坐 10 次：仍只结算 1 次
+        for (let i = 0; i < 10; i++) await 求值(`(()=>{const b=document.querySelector('.修为操作 [data-操作="打坐"]'); if(b) b.click(); return 1;})()`);
+        await 小睡(6400);
+        const 打坐后 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 天数:r.天数, 元气:r.元气, 冷却:r.打坐冷却旬};})()');
         步骤('8 秒结束后的结算', JSON.stringify(打坐后) + '（中途连点 10 次）');
         const 结算次数 = await 求值(`(()=>{const r=四界.主控.取(); return (r.日志||[]).filter(function(l){return l.indexOf('打坐 ')===0;}).length;})()`);
         步骤('日志里「打坐」条数', 结算次数 + '（连点 10 次不应变成 11 条）');
@@ -307,7 +418,6 @@ async function 弹窗状态() {
         if (打坐后.道行 <= 打坐前.道行) 记录.文本问题.push('打坐没有增加道行');
 
         // 冷却截图（点完打坐立刻就是调息中）
-        await 点选('#页签 [data-页="修炼"]', '修炼页签');
         await 后图('冷却中的修炼');
         const 冷却信息 = await 求值(`(()=>{
             const b=document.querySelector('.修为操作 [data-操作="打坐"]');
@@ -317,7 +427,7 @@ async function 弹窗状态() {
         步骤('调息中状态', JSON.stringify(冷却信息));
         if (!冷却信息.禁用) 记录.命中失败.push('调息冷却期内打坐按钮没有禁用');
         if (!/调息/.test(冷却信息.提示)) 记录.文本问题.push('调息期内没有显示「调息中 · 还剩 N 旬」：' + 冷却信息.提示);
-        await 截图('04_调息冷却');
+        await 截图('05_调息冷却');
 
         // 休息把冷却推过去
         await 点选('.修为操作 [data-操作="休息"]', '休息按钮');
@@ -325,7 +435,96 @@ async function 弹窗状态() {
         const 休息后 = await 求值('(()=>{const r=四界.主控.取(); return {天数:r.天数, 冷却:r.打坐冷却旬};})()');
         步骤('休息后', JSON.stringify(休息后));
 
+        /* ================= v1.2 打断结算 + 页签不打断 ================= */
+        console.log('\n=== 3.5 打坐第 4 秒点「休息」：按进度结算，再执行休息 ===');
+        const 前A = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 天数:r.天数, 元气:r.元气, 日志条数:(r.日志||[]).length};})()');
+        await 点选('.修为操作 [data-操作="打坐"]', '打坐按钮（打断测试）');
+        await 小睡(4000);
+        const 四秒进度 = await 求值('(()=>Math.round(四界.主控.运功进度()*100))()');
+        await 点选('.修为操作 [data-操作="休息"]', '休息按钮（打断打坐）');
+        await 小睡(400);
+        const 后A = await 求值(`(()=>{
+            const r=四界.主控.取();
+            const 日志=(r.日志||[]);
+            return {
+                道行:r.道行, 天数:r.天数, 元气:r.元气,
+                含打断: 日志.some(function(l){return l.indexOf('被打断，按进度结算')>=0;}),
+                打断行: 日志.filter(function(l){return l.indexOf('被打断，按进度结算')>=0;})[0] || '',
+                含有休息: 日志.some(function(l){return l.indexOf('休息 ')===0;}),
+                还在运功: 四界.主控.运功中()
+            };
+        })()`);
+        步骤('第 4 秒进度', 四秒进度 + '%');
+        步骤('点休息之后', JSON.stringify(后A));
+        if (!后A.含打断) 记录.文本问题.push('点休息后日志里没有「被打断，按进度结算」');
+        if (!后A.含有休息) 记录.文本问题.push('点休息后休息没有执行');
+        if (后A.还在运功) 记录.文本问题.push('点休息后打坐仍在进行（没有结算）');
+        const 比例 = 四秒进度 / 100;
+        const 应得 = await 求值(`(()=>{const r=四界.主控.取(); return 四界.角色.单次打坐收益(r);})()`);
+        const 实得 = 后A.道行 - 前A.道行;
+        步骤('打断应得/实得道行', '约 ' + Math.round(应得 * 比例) + ' / ' + 实得);
+        if (!(实得 >= Math.floor(应得 * 比例 * 0.6) && 实得 <= Math.ceil(应得 * 比例 * 1.4))) {
+            记录.文本问题.push('打断结算的道行不合理：进度 ' + 四秒进度 + '%，应约 ' + Math.round(应得 * 比例) + '，实际 ' + 实得);
+        }
+        await 后图('打坐被打断');
+        await 截图('05b_打坐被打断_按进度结算');
+
+        console.log('\n=== 3.6 打坐中切到背包页再回来：计时继续，不重置、不重复结算 ===');
+        // 先把冷却清掉
+        await 点选('.修为操作 [data-操作="休息"]', '休息按钮（清冷却）');
+        await 小睡(200);
+        await 求值(`(()=>{const r=四界.主控.取(); r.打坐冷却旬=0; r.元气=100; 四界.界面.渲染(); return 1;})()`);
+        const 前B = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行};})()');
+        await 点选('.修为操作 [data-操作="打坐"]', '打坐按钮（切页签测试）');
+        await 小睡(1500);
+        const 进度1 = await 求值('(()=>Math.round(四界.主控.运功进度()*100))()');
+        await 点选('#页签 [data-页="背包"]', '切到背包页');
+        await 小睡(1500);
+        const 背包页进度 = await 求值('(()=>Math.round(四界.主控.运功进度()*100))()');
+        await 点选('#页签 [data-页="修炼"]', '切回修炼页');
+        await 小睡(200);
+        const 进度2 = await 求值('(()=>Math.round(四界.主控.运功进度()*100))()');
+        步骤('进度：1.5s / 切背包后 3s / 切回', 进度1 + '% → ' + 背包页进度 + '% → ' + 进度2 + '%');
+        if (!(背包页进度 > 进度1 && 进度2 >= 背包页进度)) {
+            记录.文本问题.push('切页签后打坐进度没有继续：' + 进度1 + '% → ' + 背包页进度 + '% → ' + 进度2 + '%');
+        }
+        await 小睡(5200);
+        const 后B = await 求值(`(()=>{
+            const r=四界.主控.取();
+            return { 道行:r.道行, 还在运功: 四界.主控.运功中(),
+                     打坐条数: (r.日志||[]).filter(function(l){return l.indexOf('打坐 ')===0;}).length };
+        })()`);
+        步骤('走完 8 秒后', JSON.stringify(后B));
+        if (后B.还在运功) 记录.文本问题.push('切页签后计时没有走完');
+        if (后B.道行 <= 前B.道行) 记录.文本问题.push('切页签回来后打坐没有结算');
+        if (后B.打坐条数 !== 2) 记录.文本问题.push('打坐结算次数应为 2（第 1 次 + 这次），实际 ' + 后B.打坐条数);
+        await 截图('05c_切页签不打断');
+
+        console.log('\n=== 3.7 打坐中切到地图并移动（只读操作也不打断）===');
+        await 求值(`(()=>{const r=四界.主控.取(); r.打坐冷却旬=0; r.元气=100; 四界.界面.渲染(); return 1;})()`);
+        await 点选('#页签 [data-页="修炼"]', '修炼页签');
+        await 点选('.修为操作 [data-操作="打坐"]', '打坐按钮（移动测试）');
+        await 小睡(1200);
+        await 点选('#页签 [data-页="地图"]', '地图页签');
+        await 小睡(300);
+        const 可前往 = await 求值('!!document.querySelector("#页-地图 button[data-操作=\\"去\\"]")');
+        if (可前往) {
+            await 点选('#页-地图 button[data-操作="去"]', '前往按钮');
+            await 小睡(300);
+        }
+        const 移动后运功 = await 求值('(()=>四界.主控.运功中())()');
+        步骤('移动后是否仍在运功', 移动后运功 ? '仍在（正确）' : '被中断了（不符）');
+        if (!移动后运功) 记录.文本问题.push('地图移动把打坐打断了（v1.2 要求只读操作不打断）');
+        await 小睡(6500);
+        const 收尾 = await 求值('(()=>四界.主控.运功中())()');
+        if (收尾) 记录.文本问题.push('移动测试后打坐没走完');
+        步骤('移动后打坐收尾', 收尾 ? '仍在进行' : '已结算');
+
         console.log('\n=== 4. 修炼页：日志在上 + 进度百分比 + 按钮耗时 ===');
+        await 点选('#页签 [data-页="修炼"]', '修炼页签');
+        await 小睡(200);
+        await 求值('window.scrollTo(0,0)');
+
         await 点选('#页签 [data-页="修炼"]', '修炼页签');
         await 小睡(200);
         await 求值('window.scrollTo(0,0)');
@@ -351,12 +550,17 @@ async function 弹窗状态() {
             记录.文本问题.push('修炼页没有显示「道行 X / Y（Z%）」形式的百分比进度：' + 修炼页.片段.slice(0, 80));
         }
         if (!/旬/.test(修炼页.打坐按钮) || !/天/.test(修炼页.打坐按钮)) 记录.文本问题.push('打坐按钮没有标注耗时：' + 修炼页.打坐按钮);
-        if (!/还需 \d+ 次打坐/.test(修炼页.距突破)) 记录.文本问题.push('状态条没有显示「距下次突破还需 X 次打坐」：' + 修炼页.距突破);
+        // 两种都是正确文案：还没坐够 → 「还需 N 次打坐」；已坐够 → 「道行已足 · 可以突破」
+        if (!/还需 \d+ 次打坐/.test(修炼页.距突破) && !/道行已足/.test(修炼页.距突破)) {
+            记录.文本问题.push('状态条既没写「距下次突破还需 N 次打坐」也没写「道行已足」：' + 修炼页.距突破);
+        }
         await 后图('修炼页');
         await 后图('修炼进度');
         await 截图('05_修炼页_日志在上');
 
         console.log('\n=== 5. 闭关：进行一次并截图 ===');
+        // 先把调息冷却与元气拉满（前面几段测试把冷却留着了）
+        await 求值(`(()=>{const r=四界.主控.取(); r.打坐冷却旬=0; r.元气=100; 四界.界面.渲染(); return 1;})()`);
         const 前闭关 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 天数:r.天数, 冷却:r.打坐冷却旬, 元气:r.元气};})()');
         await 点选('.修为操作 [data-操作="闭关"]', '闭关按钮');
         await 小睡(2600);

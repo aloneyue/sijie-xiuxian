@@ -11,6 +11,9 @@
     let 当前页 = '修炼';
     let 选择属性 = [];
     let 资质 = null;
+    let 资质方式 = '';      // '' | '掷' | '随机'（两个按钮互斥）
+    let 重掷剩 = 5;         // 「掷资质」首掷之后还能重掷几次（不写存档，只管开局）
+    let 开局步 = 1;
     let 战斗状态 = null;
     let 战斗回调 = null;
     let 战前已用药 = {};
@@ -27,13 +30,25 @@
      * 初始化
      * ================================================== */
     界面.初始化 = function () {
-        // 五行属性按钮
+        /* ============ 开局：三步向导（v1.2） ============
+         * 为什么改成三步：以前一屏塞了“道号 + 五行 + 资质 + 开始”，手机上全是字；
+         * 拆成同一页内的三个隐藏/显示块（不是三条路由），每步只做一件事，一屏放得下。
+         */
+
+        // ---- 第 1 步：道号 + 3 个建议名（可换一批） ----
+        const 建议框 = $('建议名');
+        掷建议名();
+        $('姓名输入').addEventListener('input', 刷新步按钮);
+
+        // ---- 第 2 步：五行属性（只显示属性，不加长句） ----
         const 容器 = $('属性选择');
         容器.innerHTML = '';
         四界.数据.五行属性.forEach(function (属) {
             const 钮 = document.createElement('button');
             钮.className = '属性钮';
-            钮.textContent = 属.名 + '（' + 属.特性 + '）';
+            // 效果写成按钮上的小字，不占版面（需求②）
+            钮.innerHTML = '<span class="属性名">' + 属.名 + '</span><span class="属性小字">' + 属.特性 + '</span>';
+            钮.title = 属.名 + '·' + 属.特性 + '（' + (属.说明 || '') + '）';
             钮.dataset.属性 = 属.名;
             钮.addEventListener('click', function () {
                 const i = 选择属性.indexOf(属.名);
@@ -44,28 +59,36 @@
                     b.classList.toggle('选中', 选择属性.indexOf(b.dataset.属性) >= 0);
                 });
                 更新属性说明();
-                检查开局条件();
+                刷新步按钮();
             });
             容器.appendChild(钮);
         });
         更新属性说明();
 
+        // 步骤导航
+        $('步1下一步').addEventListener('click', function () { 跳步(2); });
+        $('步2上一步').addEventListener('click', function () { 跳步(1); });
+        $('步2下一步').addEventListener('click', function () { 跳步(3); });
+        $('步3上一步').addEventListener('click', function () { 跳步(2); });
+
+        // ---- 第 3 步：资质（两种方式互斥；不展示任何概率/条件） ----
         $('掷资质').addEventListener('click', function () {
-            资质 = Math.floor(Math.random() * 101);
-            $('资质结果').textContent = 资质;
-            const 说 = [];
-            if (资质 >= 86) 说.push('上等资质：修炼快，易觉醒高体质');
-            else if (资质 >= 61) 说.push('中上资质');
-            else if (资质 >= 31) 说.push('中下资质');
-            else 说.push('下等资质：修得慢');
-            if (资质 > 90 && 选择属性.length >= 5) {
-                const 概率 = 四界.角色.取隐藏概率 ? 四界.角色.取隐藏概率(资质) : 0;
-                说.push('★ 五行俱全 + 资质 > 90：可觉醒混沌体（本次资质 '+资质+'，概率 '+Math.round(概率 * 100)+'%）');
-            } else if (资质 > 90) {
-                说.push('★ 资质 > 90，但需五行俱全（选满 5 种）才能觉醒混沌体');
+            // 已被「随机总资质」定下 → 无效；重掷次数用尽 → 无效
+            if (资质方式 === '随机') return;
+            if (资质方式 === '掷' && 重掷剩 <= 0) return;
+            if (!资质方式) {
+                资质方式 = '掷';          // 首掷：不扣重掷次数
+            } else {
+                重掷剩--;                 // 重掷：每点一次扣一次
             }
-            $('资质说明').textContent = 说.join('｜');
-            检查开局条件();
+            资质 = Math.floor(Math.random() * 101);
+            渲染资质();
+        });
+        $('随机资质').addEventListener('click', function () {
+            if (资质方式) return;                        // 点一次即生效，不可重掷，也不与掷资质互换
+            资质方式 = '随机';
+            资质 = 四界.角色.掷总资质();
+            渲染资质();
         });
 
         $('开局按钮').addEventListener('click', function () {
@@ -78,6 +101,8 @@
         $('读档按钮').addEventListener('click', function () {
             const 存档 = 四界.存档.读取();
             if (!存档) { $('开局提示').textContent = '没有找到存档'; return; }
+            主控.运功丢弃();      // v1.2：读档丢弃当前这一坐
+            停止运功定时();
             主控.设(存档);
             界面.显示主界面();
             界面.渲染();
@@ -88,32 +113,35 @@
             }
         });
 
-        // 页签
+        // 页签（v1.2：切页签是只读操作，不打断吐纳，计时继续）
         $('页签').addEventListener('click', function (e) {
             const 钮 = e.target.closest('[data-页]');
             if (!钮) return;
-            const 新页 = 钮.dataset.页;
-            // 离开修炼页 = 打断吐纳，按已过比例结算（需求⑦：不许白等也不许重复结算）
-            if (新页 !== 当前页) 结算运功若进行中();
-            当前页 = 新页;
+            当前页 = 钮.dataset.页;
             Array.prototype.forEach.call($('页签').children, function (b) {
                 b.classList.toggle('选中', b.dataset.页 === 当前页);
             });
             界面.渲染();
         });
 
-        // 修为操作
+        // 修为操作（v1.2：只锁当前正在跑的那个按钮，其余全可点；点就按进度结算再执行）
         document.querySelector('.修为操作').addEventListener('click', function (e) {
             const 钮 = e.target.closest('[data-操作]');
             if (!钮) return;
             const 操作 = 钮.dataset.操作;
             const 我 = 主控.取();
             if (我 && 我.已寿终) { 界面.提示('你已坐化，只能重开一局', { 警告: true }); return; }
+
+            // 正在跑的那一个 = 锁死；点另一个（打坐↔闭关）则先结再开
+            const 运类 = 主控.运功种类();
             if (操作 === '打坐' || 操作 === '闭关') {
-                开始运功(操作 === '闭关');
+                const 要闭关 = 操作 === '闭关';
+                if (运类 === (要闭关 ? '闭关' : '打坐')) return;      // 同一种：已经锁了，忽略
+                结算运功若进行中();                                    // 另一种在跑：先按进度结算
+                开始运功(要闭关);
                 return;
             }
-            // 其他行动：若正在吐纳，先按比例结算再执行（需求⑦）
+            // 其他行动：先按进度结算当前这一坐，再执行
             结算运功若进行中();
             if (操作 === '休息') {
                 const r = 主控.休息();
@@ -123,9 +151,10 @@
             else if (操作 === '事件') { 界面.触发事件(); }
         });
 
+        // 存档（v1.2：不打断吐纳，存的只是已结算部分）
         $('存档按钮').addEventListener('click', function () {
             const r = 四界.存档.保存(主控.取());
-            界面.提示(r.成功 ? '已存档' : ('存档失败：' + r.原因));
+            界面.提示(r.成功 ? '已存档（未结算的吐纳不入档）' : ('存档失败：' + r.原因));
         });
         $('清日志').addEventListener('click', function () {
             const 我 = 主控.取();
@@ -142,7 +171,11 @@
 
         if (四界.调试面板) 四界.调试面板.初始化();
 
-        // 关页面/切到后台：把吐纳按比例结算并存档（需求⑦）
+        // 开局向导首屏：第 1 步 + 按钮可用性
+        步骤显示();
+        刷新步按钮();
+
+        // 关页面/切到后台：把吐纳按比例结算并存档（这不是只读操作，不能白等）
         const 离开 = function () {
             const 我 = 主控.取();
             if (!我) return;
@@ -167,6 +200,12 @@
      * core 只提供 运功开始/运功进度/运功结算（可注入假时钟，方便脚本断言）。
      */
     let 运功定时 = null;
+
+    function 停止运功定时() {
+        if (运功定时) { clearInterval(运功定时); 运功定时 = null; }
+        const 填 = $('行动进度');
+        if (填) 填.style.width = '0%';
+    }
 
     function 开始运功(是闭关) {
         const 我 = 主控.取();
@@ -215,33 +254,156 @@
     界面.开始运功 = 开始运功;
     界面.结算运功若进行中 = 结算运功若进行中;
 
-    function 更新属性说明() {
-        const n = 选择属性.length;
-        if (!n) { $('属性说明').textContent = ''; return; }
-        const 系数 = 1 - 0.11 * (n - 1);
-        const 特性 = 选择属性.map(function (a) {
-            const 属 = 四界.数据.五行属性.filter(function (x) { return x.名 === a; })[0];
-            return a + '·' + (属 ? 属.特性 : '');
-        });
-        $('属性说明').textContent = 已选(n) + ' 种：' + 特性.join(' / ') +
-            '｜修炼速度 ×' + 系数.toFixed(2) + '（每多一种 −11%）' +
-            (n >= 5 ? '｜五行俱全' : '');
-        function 已选(x) { return x; }
+    /* ---------------- 开局向导（v1.2） ----------------
+     * 三步在**同一页内的三个块**之间隐藏/显示，不建路由，也不重渲染整个开局屏；
+     * 这样“上一步”回来时已选的属性/已输入的名字都还在。
+     */
+
+    const 步数 = 3;
+
+    function 跳步(n) {
+        开局步 = Math.max(1, Math.min(步数, n));
+        步骤显示();
+        刷新步按钮();
     }
 
-    function 检查开局条件() {
-        const 可 = 选择属性.length >= 1 && 资质 !== null;
-        $('开局按钮').disabled = !可;
-        if (!可) {
-            $('开局提示').textContent = 选择属性.length < 1 ? '至少选一种五行属性' : '先掷一次资质';
-        } else {
-            $('开局提示').textContent = '';
+    function 步骤显示() {
+        for (let i = 1; i <= 步数; i++) {
+            const 块 = $('步-' + i);
+            if (块) 块.classList.toggle('隐藏', i !== 开局步);
+        }
+        const 条 = $('步骤条');
+        if (条) {
+            Array.prototype.forEach.call(条.querySelectorAll('.步骤点'), function (点) {
+                const 本 = parseInt(点.dataset.步, 10) === 开局步;
+                点.classList.toggle('当前', 本);
+                点.classList.toggle('已过', parseInt(点.dataset.步, 10) < 开局步);
+            });
         }
     }
+
+    /** 建议道号：随机抽 3 个（不重复），点一下填进输入框 */
+    function 掷建议名() {
+        const 框 = $('建议名');
+        if (!框) return;
+        const 池 = (四界.数据.配置.姓名建议 || ['无名']).slice();
+        const 抽 = [];
+        while (抽.length < 3 && 池.length) {
+            抽.push(池.splice(Math.floor(Math.random() * 池.length), 1)[0]);
+        }
+        框.innerHTML = '';
+        抽.forEach(function (名) {
+            const b = document.createElement('button');
+            b.className = '建议钮';
+            b.type = 'button';
+            b.textContent = 名;
+            b.addEventListener('click', function () {
+                $('姓名输入').value = 名;
+                Array.prototype.forEach.call(框.children, function (x) { x.classList.toggle('选中', x === b); });
+                刷新步按钮();
+            });
+            框.appendChild(b);
+        });
+        const 换 = document.createElement('button');
+        换.className = '建议钮 换一批';
+        换.type = 'button';
+        换.textContent = '换一批';
+        换.addEventListener('click', 掷建议名);
+        框.appendChild(换);
+    }
+
+    /** 每一步的“下一步/开始修行”能不能点（需求①） */
+    function 刷新步按钮() {
+        const 名 = (($('姓名输入') || {}).value || '').trim();
+        const 步1 = $('步1下一步');
+        if (步1) 步1.disabled = !名;
+        const 步2 = $('步2下一步');
+        if (步2) 步2.disabled = 选择属性.length < 1;      // 未选属性 → 下一步禁用
+        const 开 = $('开局按钮');
+        if (开) 开.disabled = 资质 === null;
+        // 互斥：随机总资质一定一次性锁死；掷资质可以重掷 5 次，用完才锁
+        const 掷 = $('掷资质');
+        const 随 = $('随机资质');
+        if (掷) 掷.disabled = (资质方式 === '随机') || (资质方式 === '掷' && 重掷剩 <= 0);
+        if (随) 随.disabled = !!资质方式;
+        const 提示 = $('开局提示');
+        if (提示) {
+            if (开局步 === 2 && 选择属性.length < 1) 提示.textContent = '至少选一种属性';
+            else if (开局步 === 3 && 资质 === null) 提示.textContent = '先确定资质（掷资质或随机总资质）';
+            else 提示.textContent = '';
+        }
+    }
+
+    /** 资质结果渲染：只给「数值 + 品阶短评」，**不展示概率/条件**（专求：不要告诉玩家觉醒条件） */
+    function 渲染资质() {
+        const 值 = $('资质结果');
+        const 品 = $('资质品阶');
+        const 说 = $('资质说明');
+        const 掷 = $('掷资质');
+        const 随 = $('随机资质');
+        if (值) 值.textContent = (资质 === null ? '—' : 资质);
+        if (品) 品.textContent = (资质 === null ? '' : (四界.角色.资质品阶(资质).名 + '资质'));
+        if (说) 说.textContent = (资质 === null ? '' : 四界.角色.资质品阶(资质).评);
+        // 按钮文案：掷资质显示剩余重掷次数；随机总资质落定后变成「已随机：XX」
+        if (掷) {
+            掷.disabled = (资质方式 === '随机') || (资质方式 === '掷' && 重掷剩 <= 0);
+            掷.textContent = 资质方式 === '掷'
+                ? (重掷剩 > 0 ? ('重掷（剩 ' + 重掷剩 + ' 次）') : '重掷已用完（5/5）')
+                : '掷资质';
+        }
+        if (随) {
+            随.disabled = !!资质方式;
+            随.textContent = 资质方式 === '随机' ? ('已随机：' + 资质) : '随机总资质';
+        }
+        刷新步按钮();
+    }
+
+    /** 属性页唯一一行提示：「已选 N 种 · 修为效率 ×X%」 */
+    function 更新属性说明() {
+        const n = 选择属性.length;
+        const 框 = $('属性说明');
+        if (!框) return;
+        if (!n) { 框.textContent = '未选属性 · 至少选 1 种'; return; }
+        // 与 角色.灵力系数() 同一个公式：1 − 0.11×N（与显示一致，不再两套口径）
+        const 系 = Math.max(0.4, 1 - (四界.数据.配置.五行.每多一种减速 || 0.11) * n);
+        框.textContent = '已选 ' + n + ' 种 · 修为效率 ×' + Math.round(系 * 100) + '%（每选一种 −11%）';
+    }
+
+    /** 兼容旧调用（自检/旧代码会调）：只刷新按钮可用性 */
+    function 检查开局条件() { 刷新步按钮(); }
+
+    界面.跳步 = 跳步;
+    界面.渲染资质 = 渲染资质;
+    界面.更新属性说明 = 更新属性说明;
+    界面.刷新步按钮 = 刷新步按钮;
+    界面.当前步 = function () { return 开局步; };
+    界面.资质方式 = function () { return 资质方式; };
+    界面.重掷剩 = function () { return 重掷剩; };
+
+    /** 重置开局向导的全部临时状态（资质、属性、重掷次数都不入存档，只活在开局阶段） */
+    function 重置开局() {
+        选择属性 = [];
+        资质 = null;
+        资质方式 = '';
+        重掷剩 = 5;
+        开局步 = 1;
+        const 容器 = $('属性选择');
+        if (容器) Array.prototype.forEach.call(容器.children, function (b) { b.classList.remove('选中'); });
+        const 名 = $('姓名输入');
+        if (名) 名.value = '';
+        更新属性说明();
+        渲染资质();
+        掷建议名();
+    }
+
+    界面.重置开局 = 重置开局;
 
     界面.显示开局 = function () {
         $('开局屏').classList.remove('隐藏');
         $('主界面').classList.add('隐藏');
+        重置开局();
+        步骤显示();
+        刷新步按钮();
         $('读档按钮').style.display = 四界.存档.有存档() ? '' : 'none';
     };
 
@@ -325,7 +487,7 @@
         const 打坐计划 = 主控.打坐计划(我);
         const 闭关计划 = 主控.闭关计划(我);
         const 可用 = 主控.打坐可用(我);
-        const 运功中 = 主控.运功中();
+        const 运类 = 主控.运功种类();          // '打坐' | '闭关' | null
         const 休息旬 = 四界.数据.配置.元气.休息旬数;
 
         const 钮打坐 = document.querySelector('.修为操作 [data-操作="打坐"]');
@@ -335,16 +497,16 @@
         const 钮事件 = document.querySelector('.修为操作 [data-操作="事件"]');
 
         if (钮打坐) {
-            const 停 = !可用.可以 || 运功中;
-            钮打坐.disabled = 停;
+            // v1.2：**只锁正在跑的那一个**；打坐进行中时闭关/休息/突破/事件全可点
+            钮打坐.disabled = !可用.可以 || 运类 === '打坐';
             钮打坐.innerHTML = '打坐<span class="按钮副">' + 打坐计划.旬 + ' 旬 · ' + 打坐计划.天 + ' 天 · 现实 ' + (主控.打坐毫秒() / 1000) + 's</span>';
         }
         if (钮闭关) {
-            钮闭关.disabled = !可用.可以 || 运功中;
+            钮闭关.disabled = !可用.可以 || 运类 === '闭关';
             钮闭关.innerHTML = '闭关<span class="按钮副">' + 闭关计划.旬 + ' 旬 · ' + 闭关计划.天 + ' 天（道行 ×' + 四界.角色.闭关收益系数() + '）</span>';
         }
         if (钮休息) {
-            钮休息.disabled = 运功中;
+            钮休息.disabled = false;               // 任何时候都能休息（打坐中则会先按进度结算）
             钮休息.innerHTML = '休息<span class="按钮副">' + 休息旬 + ' 旬 · ' + (休息旬 * 每旬天) + ' 天</span>';
         }
         if (钮突破) {
@@ -353,23 +515,22 @@
             if (破.已到上限) 副 = '已至上限';
             else if (!破.是否够道行) 副 = '道行不足 ' + Math.floor(我.道行) + '/' + 破.需求;
             else {
-                const 总 = Math.min(0.95, 破.基础成功率 + 破.失败累计 + (破.可用丹药.reduce(function (a, b) { return a + b.数量; }, 0) ? 0 : 0));
                 副 = '成功率 ' + 数值.百分比显示(破.基础成功率 + 破.失败累计) +
                     (破.是大境界 && 破.可用丹药.length ? ' · 丹 ×' + Math.min(5, 破.可用丹药.reduce(function (a, b) { return a + b.数量; }, 0)) : '') +
                     (破.是大境界 ? ' · 失败退 ' + 破.失败退层 + ' 层' + (破.失败折寿 ? '·折寿 ' + 破.失败折寿 + ' 年' : '') : ' · 失败不掉层');
             }
-            钮突破.disabled = 运功中;
+            钮突破.disabled = false;
             钮突破.innerHTML = '突破<span class="按钮副">' + 副 + '</span>';
         }
         if (钮事件) {
-            钮事件.disabled = 运功中;
+            钮事件.disabled = false;
             钮事件.innerHTML = '触发事件<span class="按钮副">' + (四界.数据.配置.事件.触发耗时天数 || 10) + ' 天</span>';
         }
 
-        // 行动提示：调息/元气状态就写在这里（需求④）
+        // 行动提示：运功中由动画循环接管；否则写调息/元气状态
         const 提 = $('行动提示');
         if (!提) return;
-        if (运功中) { return; }   // 运功中的文案由动画循环接管
+        if (运类) return;
         if (!可用.可以) {
             提.textContent = 可用.消息;
             提.classList.add('警告');

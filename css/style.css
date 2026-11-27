@@ -107,6 +107,82 @@ select { max-width: 100%; }
 .小字 { font-size: 12px; color: var(--字弱); line-height: 1.5; }
 .红 { color: var(--红); }
 
+/* ---------------- 开局向导（v1.2） ---------------- */
+.开局屏 { padding: 10px; }
+.开局卡 { margin-top: 8px; padding: 16px 14px 12px; }
+.开局卡 h1 { font-size: 20px; }
+.副标题 { margin-bottom: 12px; }
+
+/* 步骤指示 1/3 2/3 3/3 */
+.步骤条 {
+  display: flex; align-items: center; gap: 6px;
+  margin: 2px 0 14px;
+}
+.步骤点 {
+  font-size: 12px; color: var(--字弱);
+  border: 1px solid var(--线); border-radius: 20px;
+  padding: 2px 10px; min-width: 44px; text-align: center;
+  transition: all .2s ease;
+}
+.步骤点.已过 { color: var(--绿); border-color: var(--绿); }
+.步骤点.当前 { color: #14161a; background: var(--主); border-color: var(--主); font-weight: 600; }
+.步骤线 { flex: 1; height: 1px; background: var(--线); }
+
+/* 每一步：同一页里只显示一块 */
+.开局步 { display: block; min-height: 168px; }
+.开局步.隐藏 { display: none; }
+
+.开局输入 {
+  width: 100%; box-sizing: border-box;
+  background: var(--底3); border: 1px solid var(--线); color: var(--字);
+  border-radius: 8px; padding: 12px 14px; font-size: 16px; font-family: inherit;
+}
+.开局输入:focus { outline: none; border-color: var(--主); }
+
+.建议名 { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.建议钮 {
+  background: var(--底3); border: 1px solid var(--线); color: var(--字弱);
+  border-radius: 16px; padding: 6px 12px; font-size: 13px;
+  cursor: pointer; font-family: inherit;
+}
+.建议钮.选中 { color: var(--主); border-color: var(--主); }
+.建议钮.换一批 { color: var(--字弱); border-style: dashed; }
+
+/* 属性：只显示属性（大字）+ 效果小字；效果不占版面 */
+.属性选择 { display: flex; flex-direction: column; gap: 8px; }
+.属性钮 {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; width: 100%; box-sizing: border-box;
+  background: var(--底3); border: 1px solid var(--线); color: var(--字);
+  border-radius: 10px; padding: 11px 14px;
+  cursor: pointer; font-family: inherit; text-align: left;
+  transition: border-color .15s ease, background .15s ease;
+}
+.属性钮 .属性名 { font-size: 17px; font-weight: 600; }
+.属性钮 .属性小字 { font-size: 11.5px; color: var(--字弱); }
+.属性钮.选中 { border-color: var(--主); background: rgba(127, 180, 216, .14); }
+.属性钮.选中 .属性小字 { color: var(--主); }
+
+/* 一行极简提示 */
+.属性提示 {
+  min-height: 20px; margin: 10px 0 0;
+  font-size: 12px; color: var(--字弱); line-height: 1.5;
+}
+
+/* 资质：两个按钮并排 + 数值 + 品阶 */
+.资质行 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.资质行 .按钮 { flex: 1 1 0; min-width: 108px; }
+.资质结果行 {
+  display: flex; align-items: baseline; gap: 8px;
+  margin: 12px 0 2px; min-height: 34px;
+}
+.资质值 { font-size: 26px; font-weight: 600; color: var(--金); }
+.资质品阶 { font-size: 13px; color: var(--字弱); }
+
+.步按钮 { display: flex; gap: 8px; margin-top: 14px; }
+.步按钮 .按钮 { flex: 1 1 0; }
+.开局脚 { margin-top: 10px; text-align: right; }
+
 /* ---------------- 顶栏 ---------------- */
 .顶栏 {
   display: flex;
@@ -167,8 +243,7 @@ select { max-width: 100%; }
 .格项 .格名 { display: block; font-size: 11px; color: var(--字弱); }
 .格项 .格值 { font-size: 14px; color: var(--字); font-weight: 600; }
 
-.修为操作 { display: flex; gap: 8px; flex-wrap: wrap; }
-.位置行 {
+.修为操作 { display: flex; gap: 8px; flex-wrap: wrap; }.位置行 {
   display: flex; justify-content: space-between;
   margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--线);
   font-size: 13px; color: var(--字弱);
