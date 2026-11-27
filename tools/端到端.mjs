@@ -100,6 +100,7 @@ async function 等端口() {
 }
 
 /* ---------------- 主流程 ---------------- */
+const 换行L = String.fromCharCode(10);
 const 记录 = { 异常: [], 控制台错误: [], 截图: [], 命中失败: [], 横向溢出: [], 文本问题: [], 步骤: [] };
 
 function 步骤(名, 备注) {
@@ -674,9 +675,21 @@ async function 弹窗状态() {
         步骤('吐纳进行中（约 2.2s）', JSON.stringify(进行中));
         // v1.2：只锁打坐，其余全可点
         if (!进行中.禁用表.打坐) 记录.命中失败.push('打坐进行中「打坐」按钮没有禁用（会重复结算）');
-        ['闭关', '休息', '突破', '事件'].forEach(function (k) {
+        /* v1.5.0：突破按钮多了一态「道行 <50% 禁用」，所以这里只查「不是被运功锁住」 */
+        ['闭关', '休息', '事件'].forEach(function (k) {
             if (进行中.禁用表[k]) 记录.命中失败.push('打坐进行中「' + k + '」被禁用了（v1.2 要求可点）');
         });
+        const 突破态 = await 求值(`(()=>{
+            const b = document.querySelector('.修为操作 [data-操作="突破"]');
+            const r = 四界.主控.取();
+            const k = 四界.主控.强行突破信息(r);
+            return { 禁用: !!(b && b.disabled), 文案: b ? b.innerText.replace(/\\n/g, ' ') : '',
+                     解锁: k.解锁, 比例: k.百分比 };
+        })()`);
+        if (突破态.禁用 && 突破态.解锁) {
+            记录.命中失败.push('打坐进行中「突破」被禁用了（道行 ' + 突破态.比例 + '% 已过强行门槛，不该锁）');
+        }
+        步骤('打坐中突破按钮', JSON.stringify(突破态));
         if (!/吐纳中|闭关中/.test(进行中.提示)) 记录.文本问题.push('进行中没有显示「吐纳中…」倒计时：' + 进行中.提示);
         await 后图('打坐进行中');
         await 截图('04_打坐进行中_其他按钮可点');
@@ -969,6 +982,358 @@ async function 弹窗状态() {
         if (布局.日志 !== 0) 记录.文本问题.push('非修练页的日志区高度应 0，实测 ' + 布局.日志);
         const 可见数 = Object.keys(页可见).filter(k => 页可见[k] === true).length;
         if (可见数 !== 1) 记录.文本问题.push('同一时刻应只有 1 个页可见，实际 ' + 可见数 + ' 个：' + JSON.stringify(页可见));
+
+        /* ---- v1.4.3：身上装备四宫格 / 详情弹层 / 已穿戴不进背包列表 ---- */
+        console.log('\n=== 6.5 v1.4.3：装备四宫格 / 详情弹层 / 已穿戴不进背包列表 ===');
+        // 基线归零 + 发两件（柴刀=武器·凡品 / 粗布衣=衣物），保证断言可复现
+        await 求值(`(()=>{
+            const S = 四界, r = S.主控.取();
+            r.装备 = { 武器: '', 衣物: '', 靴: '', 饰物: '' };
+            r.背包 = r.背包.filter(function (x) { return x.类型 !== '装备'; });
+            S.角色.加物品(r, '装备', 'E-101', 1);
+            S.角色.加物品(r, '装备', 'E-105', 1);
+            S.界面.切页('背包');
+            return r.背包.length;
+        })()`);
+        await 小睡(260);
+        await 后图('背包页_四宫格');
+        await 截图('07e_装备四宫格');
+
+        const 格态 = function () {
+            return `(()=>{
+                const 格 = Array.from(document.querySelectorAll('#页-背包 .装备格格'));
+                return {
+                    格数: 格.length,
+                    部位: 格.map(function (g) { return (g.querySelector('.格部位') || {}).textContent || ''; }),
+                    名: 格.map(function (g) { return (g.querySelector('.格名') || {}).textContent || ''; }),
+                    空: 格.filter(function (g) { return g.classList.contains('空'); }).length,
+                    方: 格.map(function (g) { const r = g.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); }),
+                    行内: 格.map(function (g) { return (g.closest('.装备格') ? '格内' : '格内'); }),
+                    穿钮: document.querySelectorAll('#页-背包 [data-操作="穿戴"]').length,
+                    列表名: Array.from(document.querySelectorAll('#页-背包 [data-操作="穿戴"]')).map(function (b) {
+                        const li = b.closest('.列表项');
+                        return li ? (li.querySelector('.项名') || {}).textContent || '' : '';
+                    }),
+                    空格钮: document.querySelectorAll('#页-背包 .装备格格 [data-操作="卖出"]').length
+                };
+            })()`;
+        };
+
+        let 格1 = await 求值(格态());
+        步骤('四宫格（初始）', JSON.stringify(格1));
+        if (格1.格数 !== 4) 记录.文本问题.push('身上装备不是 4 格：' + 格1.格数);
+        if (JSON.stringify(格1.部位) !== JSON.stringify(['武器', '衣物', '靴', '饰物'])) 记录.文本问题.push('四格部位名不对：' + 格1.部位.join('/'));
+        if (格1.空 !== 4) 记录.文本问题.push('归零后应有 4 个空格：' + 格1.空);
+        if (格1.穿钮 !== 2) 记录.文本问题.push('背包列表应有 2 件未穿戴装备：' + 格1.穿钮);
+        const 方比 = 格1.方.map(function (s) { const a = s.split('x').map(Number); return a[1] ? a[0] / a[1] : 0; });
+        步骤('格子尺寸 / 宽高比', 格1.方.join(' ') + ' ｜ ' + 方比.map(function (x) { return x.toFixed(2); }).join(' '));
+        if (方比.some(function (x) { return x < 0.72 || x > 1.42; })) 记录.文本问题.push('格子不够方（宽高比应在 0.72—1.42）：' + 方比.map(function (x) { return x.toFixed(2); }).join('/'));
+
+        // 空位 → 弹层给一句提示
+        await 点选('#页-背包 .装备格格[data-部位="靴"]', '靴格（空）');
+        await 小睡(260);
+        const 空弹 = await 求值(`(()=>{
+            const 层 = document.getElementById('弹窗层');
+            return { 开: !层.classList.contains('隐藏'),
+                     标题: document.getElementById('弹窗标题').textContent,
+                     体: document.getElementById('弹窗体').innerText };
+        })()`);
+        步骤('点空格子', JSON.stringify(空弹));
+        if (!空弹.开) 记录.命中失败.push('点空格子没有打开弹层');
+        if (空弹.体.indexOf('该部位没有装备') < 0) 记录.文本问题.push('空格子弹层没有「该部位没有装备」：' + 空弹.体);
+        await 后图('装备弹层_空格');
+        await 求值('(()=>{document.getElementById("弹窗关闭").click(); return 1;})()');
+        await 小睡(220);
+        if (await 求值('document.getElementById("弹窗层").classList.contains("隐藏")') !== true) {
+            记录.命中失败.push('空格子弹层点 × 关不掉');
+        }
+
+        // 穿一件：格子有名 + 列表 −1
+        await 点选('#页-背包 [data-操作="穿戴"]', '穿戴柴刀');
+        await 小睡(320);
+        let 格2 = await 求值(格态());
+        步骤('穿戴柴刀后', JSON.stringify({ 空: 格2.空, 名: 格2.名, 穿钮: 格2.穿钮, 列表名: 格2.列表名 }));
+        if (格2.空 !== 3) 记录.文本问题.push('穿戴后仍应有 1 个部位有装备（空 3）：' + 格2.空);
+        if (格2.名.indexOf('柴刀') < 0) 记录.文本问题.push('武器格里没有显示「柴刀」：' + 格2.名.join('/'));
+        if (格2.穿钮 !== 1) 记录.文本问题.push('穿戴后背包列表应剩 1 件（列表 −1）：' + 格2.穿钮);
+        if (格2.列表名.some(function (n) { return n.indexOf('柴刀') >= 0; })) {
+            记录.文本问题.push('已穿戴的柴刀仍出现在背包列表：' + 格2.列表名.join('/'));
+        }
+        if (格2.空格钮 !== 0) 记录.命中失败.push('四宫格格子里出现了「卖出」按钮（身上装备不该能直接卖）');
+
+        // 点武器格 → 详情弹层（名称/品阶/部位/属性/说明 + 卸下/关闭）
+        await 点选('#页-背包 .装备格格[data-部位="武器"]', '武器格（柴刀）');
+        await 小睡(260);
+        const 实弹 = await 求值(`(()=>{
+            const 层 = document.getElementById('弹窗层');
+            const 脚 = Array.from(document.querySelectorAll('#弹窗脚 button'));
+            return { 开: !层.classList.contains('隐藏'),
+                     标题: document.getElementById('弹窗标题').textContent,
+                     体: document.getElementById('弹窗体').innerText,
+                     钮: 脚.map(function (b) { return b.textContent; }),
+                     脚高: Math.round(document.getElementById('弹窗脚').getBoundingClientRect().height) };
+        })()`);
+        步骤('点武器格', JSON.stringify(实弹));
+        if (!实弹.开) 记录.命中失败.push('点武器格没有打开详情弹层');
+        if (实弹.标题 !== '柴刀') 记录.文本问题.push('详情弹层标题不是装备名：' + 实弹.标题);
+        ['练气', '凡品', '武器', '伤害'].forEach(function (w) {
+            if (实弹.体.indexOf(w) < 0) 记录.文本问题.push('详情弹层缺「' + w + '」：' + 实弹.体.replace(/\n/g, ' '));
+        });
+        if (实弹.钮.indexOf('卸下') < 0 || 实弹.钮.indexOf('关闭') < 0) 记录.文本问题.push('详情弹层按钮不是「卸下/关闭」：' + 实弹.钮.join('/'));
+        if (!(实弹.脚高 > 0 && 实弹.脚高 <= 90)) 记录.横向溢出.push('详情弹层按钮行被挤坏（高 ' + 实弹.脚高 + 'px）');
+        await 后图('装备弹层_武器详情');
+        await 截图('07f_装备详情弹层');
+
+        // 弹层里点「卸下」→ 格变空 + 列表 +1 + 弹层关
+        await 求值(`(()=>{
+            const b = Array.from(document.querySelectorAll('#弹窗脚 button')).filter(function (x) { return x.textContent === '卸下'; })[0];
+            if (b) b.click();
+            return 1;
+        })()`);
+        await 小睡(320);
+        let 格3 = await 求值(格态());
+        const 弹层关 = await 求值('document.getElementById("弹窗层").classList.contains("隐藏")');
+        步骤('弹层里点卸下', JSON.stringify({ 空: 格3.空, 穿钮: 格3.穿钮, 列表名: 格3.列表名, 弹层关: 弹层关 }));
+        if (格3.空 !== 4) 记录.文本问题.push('卸下后武器格没变空（应 4 空）：' + 格3.空);
+        if (格3.穿钮 !== 2) 记录.文本问题.push('卸下后装备没回到背包列表（应 2 件）：' + 格3.穿钮);
+        if (!格3.列表名.some(function (n) { return n.indexOf('柴刀') >= 0; })) 记录.文本问题.push('卸下后列表里没有柴刀：' + 格3.列表名.join('/'));
+        if (弹层关 !== true) 记录.文本问题.push('点「卸下」后弹层没有关闭');
+
+        // 同名装备不会同时在四宫格和背包列表里（数据层面也确认真的移走了）
+        await 点选('#页-背包 [data-操作="穿戴"]', '再次穿戴');
+        await 小睡(320);
+        const 双份 = await 求值(`(()=>{
+            const 格名 = Array.from(document.querySelectorAll('#页-背包 .装备格格 .格名')).map(function (e) { return e.textContent; });
+            const 列名 = Array.from(document.querySelectorAll('#页-背包 .列表项 .项名')).map(function (e) { return e.textContent; });
+            const r = 四界.主控.取();
+            const 身上 = ['武器','衣物','靴','饰物'].map(function (k) { return r.装备[k]; }).filter(Boolean);
+            return { 格名: 格名, 列名: 列名, 身上: 身上,
+                     重叠: 格名.filter(function (n) { return n && n !== '空' && 列名.some(function (m) { return m.indexOf(n) === 0; }); }),
+                     背包里同编号: 身上.filter(function (id) {
+                         return (r.背包 || []).some(function (x) { return x.类型 === '装备' && x.编号 === id; });
+                     }) };
+        })()`);
+        步骤('同名不重叠', JSON.stringify(双份));
+        if (双份.重叠.length) 记录.文本问题.push('同名装备同时出现在四宫格和背包列表：' + 双份.重叠.join('/'));
+        if (双份.背包里同编号.length) 记录.文本问题.push('已穿戴的装备还留在背包数据里：' + 双份.背包里同编号.join('/'));
+
+        /* ---- v1.5.0：强行突破三态 + 三道代价 ---- */
+        console.log(换行L + '=== 6.6 v1.5.0：强行突破（三态 / 代价 / 扣寿） ===');
+        await 求值('window.__origRand = Math.random; 1');
+        const 设破 = function (阶, 比) {
+            return `(()=>{
+                const S = 四界, r = S.主控.取();
+                r.境界阶 = ` + 阶 + `;
+                r.道行 = S.数值.道行需求(r.境界阶) * ` + 比 + `;
+                r.折寿年 = 0;
+                r.已寿终 = false;
+                S.角色.回满(r);
+                S.界面.切页('修炼');
+                S.界面.渲染();
+                const b = document.querySelector('.修为操作 [data-操作="突破"]');
+                const k = S.主控.强行突破信息(r);
+                return { 禁用: !!(b && b.disabled), 文案: b ? b.innerText.replace(/\\n/g, ' ') : '',
+                         阶: r.境界阶, 道行: Math.round(r.道行), 需求: k.需求,
+                         扣寿: k.扣寿, 成功率: k.成功率, 退层: k.退层, 解锁: k.解锁 };
+            })()`;
+        };
+
+        const 态49 = await 求值(设破(2, 0.499));
+        步骤('道行 49.9%', JSON.stringify(态49));
+        if (!态49.禁用) 记录.命中失败.push('道行 49.9% 时突破按钮应禁用');
+        if (态49.文案.indexOf('道行不足 50%') < 0) 记录.文本问题.push('49.9% 时按钮没有「道行不足 50%」：' + 态49.文案);
+
+        const 态50 = await 求值(设破(2, 0.5));
+        步骤('道行 50%', JSON.stringify(态50));
+        if (态50.禁用) 记录.命中失败.push('道行 50% 时突破按钮应可用');
+        if (态50.文案.indexOf('强行突破') < 0) 记录.文本问题.push('50% 时按钮没有「强行突破」：' + 态50.文案);
+        if (态50.文案.indexOf('60%') < 0) 记录.文本问题.push('50% 时副标题没有成功率 60%：' + 态50.文案);
+        if (Math.abs(态50.扣寿 - 0.5) > 1e-9) 记录.文本问题.push('练气 50% 应扣寿 0.5 年：' + 态50.扣寿);
+        await 后图('强行突破_按钮三态');
+        await 截图('07g_强行突破按钮');
+
+        // 弹窗：三道代价要写清
+        await 点选('.修为操作 [data-操作="突破"]', '强行突破按钮');
+        await 小睡(260);
+        const 破窗 = await 求值(`(()=>{
+            const 层 = document.getElementById('弹窗层');
+            return { 开: !层.classList.contains('隐藏'),
+                     标题: document.getElementById('弹窗标题').textContent,
+                     体: document.getElementById('弹窗体').innerText,
+                     钮: Array.from(document.querySelectorAll('#弹窗脚 button')).map(function (b) { return b.textContent; }) };
+        })()`);
+        步骤('强行突破弹窗', JSON.stringify({ 开: 破窗.开, 标题: 破窗.标题, 钮: 破窗.钮 }));
+        if (!破窗.开) 记录.命中失败.push('点强行突破没打开弹窗');
+        ['道行清零', '不掉层', '折寿 0.5 年', '60%'].forEach(function (w) {
+            if (破窗.体.indexOf(w) < 0) 记录.文本问题.push('强行突破弹窗缺「' + w + '」：' + 破窗.体.replace(/\n/g, ' '));
+        });
+        await 后图('强行突破_弹窗');
+        await 截图('07h_强行突破弹窗');
+
+        // 强制成功：境界 +1、道行清零、寿元不动
+        await 求值('Math.random = function () { return 0; }; 1');
+        await 求值(`(()=>{
+            const b = Array.from(document.querySelectorAll('#弹窗脚 button')).filter(function (x) { return x.textContent.indexOf('就此强行') >= 0; })[0];
+            if (b) b.click();
+            return 1;
+        })()`);
+        await 小睡(320);
+        const 强成 = await 求值(`(()=>{
+            const r = 四界.主控.取();
+            return { 阶: r.境界阶, 道行: r.道行, 折寿: r.折寿年 || 0,
+                     标题: document.getElementById('弹窗标题').textContent,
+                     体: document.getElementById('弹窗体').innerText.replace(/\\n/g, ' ') };
+        })()`);
+        步骤('强行突破成功', JSON.stringify({ 阶: 强成.阶, 道行: 强成.道行, 折寿: 强成.折寿, 标题: 强成.标题 }));
+        if (强成.标题.indexOf('成功') < 0) 记录.文本问题.push('强行突破成功的结果弹窗标题不对：' + 强成.标题);
+        await 求值(`(()=>{
+            const b = Array.from(document.querySelectorAll('#弹窗脚 button')).filter(function (x) { return x.textContent === '好'; })[0];
+            if (b) b.click();
+            return 1;
+        })()`);
+        await 小睡(240);
+        if (强成.阶 !== 3) 记录.文本问题.push('强行突破成功后境界应为 3 阶：' + 强成.阶);
+        if (强成.道行 !== 0) 记录.文本问题.push('强行突破成功后道行应清零：' + 强成.道行);
+        if (强成.折寿 !== 0) 记录.文本问题.push('强行突破成功不该扣寿：' + 强成.折寿);
+
+        // 强制失败（金丹二层 80%）：退一层 + 道行清零 + 扣寿 6.4 年
+        const 态丹 = await 求值(设破(20, 0.8));
+        步骤('金丹 80%', JSON.stringify(态丹));
+        if (态丹.扣寿 !== 6.4) 记录.文本问题.push('金丹 80% 应扣寿 6.4 年：' + 态丹.扣寿);
+        if (态丹.退层 !== 1) 记录.文本问题.push('金丹强行失败应退 1 层：' + 态丹.退层);
+        await 点选('.修为操作 [data-操作="突破"]', '金丹强行突破');
+        await 小睡(240);
+        await 求值('Math.random = function () { return 0.999; }; 1');
+        await 求值(`(()=>{
+            const b = Array.from(document.querySelectorAll('#弹窗脚 button')).filter(function (x) { return x.textContent.indexOf('就此强行') >= 0; })[0];
+            if (b) b.click();
+            return 1;
+        })()`);
+        await 小睡(320);
+        const 强败 = await 求值(`(()=>{
+            const r = 四界.主控.取();
+            return { 阶: r.境界阶, 道行: Math.round(r.道行), 折寿: Math.round((r.折寿年 || 0) * 10) / 10,
+                     年龄: r.年龄, 寿元: Math.round(四界.角色.当前寿元(r)), 余寿: Math.round(四界.角色.剩余寿元(r)),
+                     标题: document.getElementById('弹窗标题').textContent,
+                     体: document.getElementById('弹窗体').innerText.replace(/\\n/g, ' ') };
+        })()`);
+        步骤('强行突破失败（金丹）', JSON.stringify(强败));
+        if (强败.阶 !== 19) 记录.文本问题.push('金丹强行失败应退回 19 阶：' + 强败.阶);
+        if (强败.道行 !== 0) 记录.文本问题.push('强行失败后道行应清零：' + 强败.道行);
+        if (强败.折寿 !== 6.4) 记录.文本问题.push('强行失败扣寿应为 6.4 年：' + 强败.折寿);
+        if (强败.寿元 < 强败.年龄) 记录.文本问题.push('扣寿后出现 寿元 < 年龄：' + JSON.stringify(强败));
+        if (强败.余寿 < 0) 记录.文本问题.push('扣寿后余寿为负：' + 强败.余寿);
+        await 后图('强行突破_失败');
+        await 求值('Math.random = window.__origRand; 1');
+
+        /* ---- v1.5.0：4 槽存档 ---- */
+        console.log(换行L + '=== 6.7 v1.5.0：4 槽存档（独立 / 覆盖 / 删除 / 迁移） ===');
+        await 求值('四界.界面.打开存档面板(); 1');
+        await 小睡(260);
+        const 面1 = await 求值(`(()=>{
+            const 槽 = Array.from(document.querySelectorAll('#弹窗体 .存档槽'));
+            return { 行数: 槽.length,
+                     标题: document.getElementById('弹窗标题').textContent,
+                     内容: 槽.map(function (s) { return s.innerText.replace(/\\n/g, ' | '); }),
+                     钮: Array.from(document.querySelectorAll('#弹窗体 .存档槽 button')).map(function (b) { return b.textContent; }) };
+        })()`);
+        步骤('存档面板', JSON.stringify({ 行数: 面1.行数, 标题: 面1.标题, 钮: 面1.钮.slice(0, 4) }));
+        if (面1.行数 !== 4) 记录.文本问题.push('存档面板不是 4 槽：' + 面1.行数);
+        if (面1.钮.some(function (x) { return x.indexOf('保存到槽') !== 0; })) {
+            记录.文本问题.push('全空槽时不该出现「读取/删除」：' + 面1.钮.join('/'));
+        }
+        await 后图('存档面板');
+        await 截图('07i_存档面板4槽');
+
+        // 存到槽②（空槽，不该要确认）
+        await 点选('#弹窗体 .存档槽[data-槽="2"] [data-操作="存槽"]', '保存到槽②');
+        await 小睡(300);
+        const 面2 = await 求值(`(()=>{
+            const 槽 = document.querySelectorAll('#弹窗体 .存档槽');
+            const 二 = 槽[1] ? 槽[1].innerText.replace(/\\n/g, ' | ') : '';
+            return { 行数: 槽.length, 槽二: 二,
+                     存储: !!localStorage.getItem('四界_存档_2'),
+                     槽一: !!localStorage.getItem('四界_存档_1') };
+        })()`);
+        步骤('存到槽②', JSON.stringify(面2));
+        if (!面2.存储) 记录.文本问题.push('槽② 没有写进 localStorage（四界_存档_2）');
+        if (面2.槽二.indexOf('删除') < 0) 记录.文本问题.push('有档的槽里没有「删除」按钮：' + 面2.槽二);
+        if (面2.槽二.indexOf('空槽位') >= 0) 记录.文本问题.push('槽② 存完后面板还显示空槽位：' + 面2.槽二);
+
+        // 覆盖确认：再点槽② 的「覆盖保存」
+        await 点选('#弹窗体 .存档槽[data-槽="2"] [data-操作="存槽"]', '覆盖保存');
+        await 小睡(280);
+        const 确认窗 = await 求值(`(()=>{
+            return { 标题: document.getElementById('弹窗标题').textContent,
+                     体: document.getElementById('弹窗体').innerText.replace(/\\n/g, ' '),
+                     钮: Array.from(document.querySelectorAll('#弹窗脚 button')).map(function (b) { return b.textContent; }) };
+        })()`);
+        步骤('覆盖确认', JSON.stringify({ 标题: 确认窗.标题, 钮: 确认窗.钮 }));
+        if (确认窗.标题.indexOf('覆盖') < 0) 记录.文本问题.push('覆盖保存没有二次确认：' + 确认窗.标题);
+        if (确认窗.钮.indexOf('取消') < 0) 记录.文本问题.push('覆盖确认里没有「取消」');
+        await 后图('存档_覆盖确认');
+        // 点取消 → 回面板
+        await 求值(`(()=>{
+            const b = Array.from(document.querySelectorAll('#弹窗脚 button')).filter(function (x) { return x.textContent === '取消'; })[0];
+            if (b) b.click();
+            return 1;
+        })()`);
+        await 小睡(260);
+        if (await 求值('document.getElementById("弹窗标题").textContent') !== '存档') {
+            记录.文本问题.push('覆盖确认点取消后没有回到存档面板');
+        }
+
+        // 删除确认
+        await 点选('#弹窗体 .存档槽[data-槽="2"] [data-操作="删槽"]', '删除槽②');
+        await 小睡(280);
+        const 删确认 = await 求值(`(()=>({ 标题: document.getElementById('弹窗标题').textContent,
+            钮: Array.from(document.querySelectorAll('#弹窗脚 button')).map(function (b) { return b.textContent; }) }))()`);
+        步骤('删除确认', JSON.stringify(删确认));
+        if (删确认.标题.indexOf('删除') < 0) 记录.文本问题.push('删除没有二次确认：' + 删确认.标题);
+        await 求值(`(()=>{
+            const b = Array.from(document.querySelectorAll('#弹窗脚 button')).filter(function (x) { return x.textContent === '删除'; })[0];
+            if (b) b.click();
+            return 1;
+        })()`);
+        await 小睡(320);
+        const 删后 = await 求值(`(()=>({ 存储: !!localStorage.getItem('四界_存档_2'),
+            槽二: (document.querySelectorAll('#弹窗体 .存档槽')[1] || {}).innerText || '' }))()`);
+        步骤('删除槽②后', JSON.stringify(删后));
+        if (删后.存储) 记录.文本问题.push('删除槽②后 localStorage 里还在');
+        if (删后.槽二.indexOf('空槽位') < 0) 记录.文本问题.push('删除后槽② 没变回空槽位');
+
+        // 读取槽①（顶栏存过槽① 才有；没有就先存一次）
+        await 求值(`(()=>{
+            const S = 四界, r = S.主控.取();
+            S.存档.保存到槽(1, r);
+            S.界面.打开存档面板();
+            return 1;
+        })()`);
+        await 小睡(260);
+        await 点选('#弹窗体 .存档槽[data-槽="1"] [data-操作="读槽"]', '读取槽①');
+        await 小睡(320);
+        const 读后 = await 求值(`(()=>({
+            弹层: document.getElementById('弹窗层').classList.contains('隐藏'),
+            提示: (document.getElementById('提示条') || {}).textContent || '',
+            姓名: 四界.主控.取().姓名 }))()`);
+        步骤('读取槽①', JSON.stringify(读后));
+        if (读后.弹层 !== true) 记录.文本问题.push('读取槽① 后弹层没关');
+        if (读后.提示.indexOf('槽①') < 0) 记录.文本问题.push('读取槽① 后提示里没有「槽①」：' + 读后.提示);
+
+        // 旧单槽自动迁移（模拟 v1.4.x 的老档）
+        const 迁 = await 求值(`(()=>{
+            const S = 四界;
+            S.存档.清除();
+            localStorage.setItem('四界演示版_存档', JSON.stringify({ 姓名: '老档甲', 境界阶: 5, 道行: 12, 版本: '1.1.0' }));
+            const 迁 = S.存档.迁移旧槽();
+            const 摘 = S.存档.读槽摘要(1);
+            return { 迁: !!迁.迁移, 旧键还在: !!localStorage.getItem('四界演示版_存档'),
+                     姓名: 摘.姓名, 境界: 摘.境界名, 槽二: S.存档.读槽摘要(2).空 };
+        })()`);
+        步骤('旧单槽迁移', JSON.stringify(迁));
+        if (!迁.迁) 记录.文本问题.push('旧单槽存档没有迁移');
+        if (迁.旧键还在) 记录.文本问题.push('迁移后旧键没清理');
+        if (迁.姓名 !== '老档甲') 记录.文本问题.push('迁移后槽① 道号不对：' + 迁.姓名);
 
         await 切页('地图');
         await 后图('地图页');

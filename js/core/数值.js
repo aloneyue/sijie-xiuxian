@@ -69,6 +69,16 @@
         return (Math.round(n * p) / p).toString();
     }
 
+    /* 年数（寿元 / 折寿 / 扣寿）：保留 1 位小数，整数不带 .0
+     * 为什么单开一个：v1.4.2 的「一万以下一律取整」会把强行突破的 0.5 年显示成 1 年，
+     * 和实扣对不上；年数这类量级小又要看小数的，走这里。 */
+    function 格式年(n) {
+        const 值 = Number(n);
+        if (!isFinite(值)) return '0';
+        const r = Math.round(值 * 10) / 10;
+        return Math.abs(r - Math.round(r)) < 1e-9 ? String(Math.round(r)) : r.toFixed(1);
+    }
+
     /* 灵石显示：满 1000 自动进位成中品 */
     function 格式灵石(下品) {
         const 值 = Math.max(0, Math.round(下品));
@@ -88,6 +98,7 @@
         战力转阶序: 战力转阶序,
         道行需求: 道行需求,
         格式数值: 格式数值,
+        格式年: 格式年,
         格式小数: 格式小数,
         格式灵石: 格式灵石,
         百分比显示: 百分比显示

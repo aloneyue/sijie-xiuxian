@@ -143,19 +143,140 @@
         try { return typeof localStorage !== 'undefined' && localStorage !== null; } catch (e) { return false; }
     }
 
-    function 保存(角色) {
-        if (!有存储()) return { 成功: false, 原因: '浏览器不允许本地存储（file:// 下部分浏览器会禁用）' };
+    /* ---------------- 4 槽存档（v1.5.0） ----------------
+     * localStorage 键：四界_存档_1 … 四界_存档_4（前缀/槽数在 配置.存档槽键前缀 / 存档槽数）
+     * 旧的单槽键（配置.存档键）只当迁移来源：第一次用到槽存档时，若槽①还空着，就把旧档搬过去。
+     */
+    function 槽数() {
+        const n = parseInt(配置.存档槽数, 10);
+        return (n > 0 ? n : 4);
+    }
+    function 槽键(槽) {
+        const n = Math.max(1, Math.min(槽数(), parseInt(槽, 10) || 1));
+        return (配置.存档槽键前缀 || '四界_存档_') + n;
+    }
+
+    /** 旧单槽 → 槽①（幂等：槽①已经有档就不动） */
+    function 迁移旧槽() {
+        if (!有存储()) return { 迁移: false };
         try {
-            角色.版本 = 配置.存档版本;
-            角色.保存时间 = new Date().toISOString();
-            localStorage.setItem(键, JSON.stringify(角色));
-            return { 成功: true, 版本: 角色.版本 };
+            const 旧 = localStorage.getItem(键);
+            if (!旧) return { 迁移: false };
+            const 槽一 = localStorage.getItem(槽键(1));
+            if (槽一) return { 迁移: false };
+            localStorage.setItem(槽键(1), 旧);
+            localStorage.removeItem(键);
+            return { 迁移: true, 从: 键, 到: 槽键(1) };
         } catch (e) {
-            return { 成功: false, 原因: '写入失败：' + e.message };
+            return { 迁移: false };
         }
     }
 
+    function 保存到槽(槽, 角色) {
+        const n = Math.max(1, Math.min(槽数(), parseInt(槽, 10) || 1));
+        if (!有存储()) return { 成功: false, 槽: n, 原因: '浏览器不允许本地存储（file:// 下部分浏览器会禁用）' };
+        if (!角色 || !角色.姓名) return { 成功: false, 槽: n, 原因: '还没有角色可存' };
+        try {
+            角色.版本 = 配置.存档版本;
+            角色.保存时间 = new Date().toISOString();
+            localStorage.setItem(槽键(n), JSON.stringify(角色));
+            return { 成功: true, 槽: n, 版本: 角色.版本 };
+        } catch (e) {
+            return { 成功: false, 槽: n, 原因: '写入失败：' + e.message };
+        }
+    }
+
+    /** 把一段存档文本整理成可用角色（补全 + 迁移标记）；读不到有效档返回 null */
+    function 整理(角色) {
+        if (!角色 || typeof 角色 !== 'object') return null;
+        if (!角色.姓名) return null;          // 只有「有没有名字」是硬门槛
+        const 旧版本 = 角色.版本 || '0.0.0';
+        const 补 = 补全(角色);
+        角色.版本 = 配置.存档版本;
+        const 警告 = 比版本(旧版本, 配置.存档版本) > 0
+            ? '这份存档来自更新的版本（' + 旧版本 + '），当前为 ' + 配置.存档版本 + '，可能有字段不认识'
+            : '';
+        角色.__迁移 = { 从版本: 旧版本, 补全字段: 补, 警告: 警告 };
+        return 角色;
+    }
+
+    function 读取槽(槽) {
+        if (!有存储()) return null;
+        迁移旧槽();
+        let 角色 = null;
+        try {
+            const 文本 = localStorage.getItem(槽键(槽));
+            if (!文本) return null;
+            角色 = JSON.parse(文本);
+        } catch (e) {
+            return null;
+        }
+        return 整理(角色);
+    }
+
+    function 删除槽(槽) {
+        if (!有存储()) return false;
+        try { localStorage.removeItem(槽键(槽)); return true; } catch (e) { return false; }
+    }
+
+    /** 槽摘要（面板展示用）：不解出整份角色，只取几行字 */
+    function 读槽摘要(槽) {
+        const n = Math.max(1, Math.min(槽数(), parseInt(槽, 10) || 1));
+        const 角色 = 读取槽(n);
+        if (!角色) return { 槽: n, 空: true, 标题: '空槽位' };
+        const 境 = 四界.数据.境界.取(角色.境界阶);
+        const 寿元 = 四界.角色.当前寿元(角色);
+        let 时间 = '';
+        if (角色.保存时间) {
+            const d = new Date(角色.保存时间);
+            const p = function (x) { return (x < 10 ? '0' : '') + x; };
+            if (!isNaN(d.getTime())) {
+                时间 = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+                    p(d.getHours()) + ':' + p(d.getMinutes());
+            }
+        }
+        return {
+            槽: n, 空: false,
+            姓名: 角色.姓名,
+            境界名: 境.阶名,
+            阶: 角色.境界阶,
+            年龄: 角色.年龄,
+            寿元: 寿元,
+            余寿: Math.max(0, 寿元 - 角色.年龄),
+            日期: 四界.角色.日期文本(角色.天数 || 0),
+            道行: 角色.道行 || 0,
+            灵石: 角色.灵石 || 0,
+            保存时间: 时间,
+            标题: 角色.姓名 + ' · ' + 境.阶名 + ' · ' + 角色.年龄 + ' 岁'
+        };
+    }
+
+    function 槽列表() {
+        迁移旧槽();
+        const 表 = [];
+        for (let i = 1; i <= 槽数(); i++) 表.push(读槽摘要(i));
+        return 表;
+    }
+
+    function 任意有档() {
+        if (!有存储()) return false;
+        迁移旧槽();
+        for (let i = 1; i <= 槽数(); i++) {
+            try { if (localStorage.getItem(槽键(i))) return true; } catch (e) { }
+        }
+        return false;
+    }
+
+    /* 兼容旧接口：保存/读取 = 槽① */
+    function 保存(角色) {
+        return 保存到槽(1, 角色);
+    }
+
     function 读取() {
+        return 读取槽(1);
+    }
+
+    function 读取旧单槽() {
         if (!有存储()) return null;
         let 角色 = null;
         try {
@@ -165,17 +286,7 @@
         } catch (e) {
             return null;
         }
-        if (!角色 || typeof 角色 !== 'object') return null;
-        if (!角色.姓名) return null;          // 只有「有没有名字」是硬门槛
-
-        const 旧版本 = 角色.版本 || '0.0.0';
-        const 补 = 补全(角色);
-        角色.版本 = 配置.存档版本;
-        const 警告 = 比版本(旧版本, 配置.存档版本) > 0
-            ? '这份存档来自更新的版本（' + 旧版本 + '），当前为 ' + 配置.存档版本 + '，可能有字段不认识'
-            : '';
-        角色.__迁移 = { 从版本: 旧版本, 补全字段: 补, 警告: 警告 };
-        return 角色;
+        return 整理(角色);
     }
 
     /* 比版本：a>b 返回 1，等 0，小 -1（只按 x.y.z 数字段） */
@@ -190,20 +301,35 @@
         return 0;
     }
 
-    function 有存档() { return !!读取(); }
+    function 有存档() { return 任意有档(); }
 
     function 清除() {
         if (!有存储()) return false;
-        try { localStorage.removeItem(键); return true; } catch (e) { return false; }
+        let 好 = true;
+        try {
+            localStorage.removeItem(键);
+            for (let i = 1; i <= 槽数(); i++) localStorage.removeItem(槽键(i));
+        } catch (e) { 好 = false; }
+        return 好;
     }
 
     四界.存档 = {
-        保存: 保存,
-        读取: 读取,
-        有存档: 有存档,
-        清除: 清除,
+        保存: 保存,                 // 兼容：= 保存到槽①
+        读取: 读取,                 // 兼容：= 读槽①
+        有存档: 有存档,             // v1.5.0：任意一槽有档即为真
+        清除: 清除,                 // v1.5.0：清空全部槽 + 旧单槽
         补全: 补全,
         比版本: 比版本,
-        默认表: 默认表
+        默认表: 默认表,
+        /* v1.5.0：4 槽 */
+        槽数: 槽数,
+        槽键: 槽键,
+        保存到槽: 保存到槽,
+        读取槽: 读取槽,
+        删除槽: 删除槽,
+        槽列表: 槽列表,
+        读槽摘要: 读槽摘要,
+        迁移旧槽: 迁移旧槽,
+        读取旧单槽: 读取旧单槽
     };
 })(typeof window !== 'undefined' ? window : globalThis);
