@@ -27,7 +27,7 @@ html, body {
   line-height: 1.6;
 }
 
-body { padding-bottom: 40px; }
+body { padding-bottom: 0; }
 
 .隐藏 { display: none !important; }
 
@@ -174,27 +174,34 @@ select { max-width: 100%; }
   font-size: 13px; color: var(--字弱);
 }
 
-/* ---------------- 页签 ----------------
- * P2-4：390px 宽下原来靠 overflow-x:auto 横滚，第 8 个「炼丹」完全看不见、也没提示。
- * 现在允许换行（flex-wrap），窄屏自然变两行，8 个页签全部可见可点。 */
+/* ---------------- 页签（v1.1）----------------
+ * 需求②：底部固定，390px 下允许横向滑动（不再挤成两行），每个页签都可点。
+ * 为什么改回横滚：固定底栏高度是 48px，换成两行会把内容区挤成一条缝；
+ * 横滚 + 隐藏滚动条 + 右边缘渐隐，视觉上就是“还有更多”。
+ */
 .页签 {
-  display: flex; gap: 4px; flex-wrap: wrap;
-  border-bottom: 1px solid var(--线);
-  padding-bottom: 0;
-  margin-bottom: 12px;
+  display: flex; gap: 4px; flex-wrap: nowrap;
+  overflow-x: auto; overflow-y: hidden;
+  border-top: 1px solid var(--线);
+  background: var(--底);
+  padding: 0 max(8px, env(safe-area-inset-left));
+  min-height: 48px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
+.页签::-webkit-scrollbar { display: none; }
 .页签钮 {
   background: none; border: none; border-bottom: 2px solid transparent;
-  color: var(--字弱); padding: 9px 12px; font-size: 14px;
+  color: var(--字弱); padding: 12px 14px; font-size: 14px;
   cursor: pointer; white-space: nowrap; font-family: inherit;
   flex: 0 0 auto;
 }
-.页签钮.选中 { color: var(--主); border-bottom-color: var(--主); }
+.页签钮.选中 { color: var(--主); border-bottom-color: var(--主); background: var(--底2); }
 
 /* ---------------- 提示条（toast） ---------------- */
 .提示条 {
   position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: 24px; z-index: 500;
+  bottom: 96px; z-index: 500;
   max-width: min(560px, calc(100vw - 32px));
   background: var(--底2); border: 1px solid var(--主);
   color: var(--字); border-radius: 10px;
@@ -206,8 +213,97 @@ select { max-width: 100%; }
 .提示条.警告 { border-color: var(--红, #c25); }
 .提示条.隐藏 { display: none; }
 
-/* ---------------- 内容区 ---------------- */
-.内容区 { min-height: 240px; }
+/* ---------------- 主界面纵向布局（v1.1）----------------
+ * 顶栏 + 状态条 + 日志 = 顶部固定块；中间内容区自己滚；页签钉在底部。
+ * 用 dvh 而不是 vh：手机浏览器地址栏收起/展开时 dvh 会跟着变，不会把页签顶出屏外。
+ */
+#主界面 {
+  display: flex; flex-direction: column;
+  height: 100dvh; max-height: 100dvh;
+  padding: 0; overflow: hidden;
+}
+.顶部块 { flex: 0 0 auto; padding: 0 10px; }
+.顶部块 .顶栏 { padding: 6px 2px; }
+.顶部块 .状态区 { margin: 6px 0; padding: 8px 10px; }
+.行动区 {
+  flex: 0 0 auto; padding: 8px 10px 6px;
+  border-top: 1px solid var(--线); background: var(--底);
+}
+.内容区 {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  padding: 10px; -webkit-overflow-scrolling: touch;
+}
+/* 每个页签一个独立容器，非当前页 display:none —— 不堆在一个块里 */
+.内容区 .页 { display: none; }
+.内容区 .页.当前 { display: block; }
+
+/* 时间行 / 历法 */
+.时间行 {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 8px; flex-wrap: wrap;
+  padding-top: 6px; margin-top: 2px; border-top: 1px solid var(--线);
+}
+.历法 { font-size: 13px; color: var(--金); letter-spacing: .5px; }
+
+/* 行动进度条：0.7s 走完，让玩家“看见时间在走” */
+.进度槽 {
+  height: 4px; border-radius: 2px; background: var(--底3);
+  overflow: hidden; margin-bottom: 6px;
+}
+.进度填 {
+  height: 100%; width: 0; border-radius: 2px;
+  background: linear-gradient(90deg, var(--主), var(--金));
+}
+.进度填.跑 { animation: 走时 .7s linear forwards; }
+@keyframes 走时 { from { width: 0; } to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .进度填.跑 { animation-duration: .01s; } }
+
+.行动提示 { min-height: 16px; margin-top: 4px; color: var(--字弱); }
+.行动提示.警告 { color: var(--红); }
+
+/* 按钮副行：把耗时/成功率写在按钮里（需求③⑧） */
+.按钮副 {
+  display: block; font-size: 10.5px; font-weight: 400;
+  color: var(--字弱); margin-top: 2px; line-height: 1.25;
+  white-space: normal;
+}
+.按钮:disabled .按钮副 { color: var(--字弱); opacity: .8; }
+
+/* 修炼页：本阶进度卡（需求⑥） */
+.进度卡 .进度条 {
+  height: 8px; border-radius: 4px; background: var(--底3);
+  overflow: hidden; margin: 8px 0 6px;
+}
+.进度卡 .进度条填 {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, var(--主), var(--绿));
+  transition: width .3s ease;
+}
+/* 修炼页里的属性格：保持格阵，但不要撑破窄屏 */
+.内容区 .状态格 { margin: 10px 0 0; }
+
+/* ---------------- 日志（v1.1：上移，固定在状态条之下） ---------------- */
+.顶部块 .日志区 {
+  margin: 0 0 6px;
+  background: var(--底2);
+  border: 1px solid var(--线);
+  border-radius: 8px;
+  padding: 6px 10px 8px;
+  height: 30vh; min-height: 96px; max-height: 34vh;
+  display: flex; flex-direction: column;
+}
+.日志头 {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; color: var(--字弱); margin-bottom: 4px; flex: 0 0 auto;
+}
+.日志列表 {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  font-size: 12.5px; line-height: 1.7; color: var(--字弱);
+}
+.日志列表 div { padding: 1px 0; border-bottom: 1px dotted rgba(255,255,255,0.04); }
+/* 最新的一条在最后，高亮它 */
+.日志列表 div:last-child { color: var(--字); }
 .列表项 {
   background: var(--底2);
   border: 1px solid var(--线);
@@ -232,24 +328,8 @@ select { max-width: 100%; }
   margin: 14px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--线);
 }
 
-/* ---------------- 日志 ---------------- */
-.日志区 {
-  margin-top: 16px;
-  background: var(--底2);
-  border: 1px solid var(--线);
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-.日志头 {
-  display: flex; justify-content: space-between; align-items: center;
-  font-size: 13px; color: var(--字弱); margin-bottom: 8px;
-}
-.日志列表 {
-  max-height: 200px; overflow-y: auto;
-  font-size: 12.5px; line-height: 1.7; color: var(--字弱);
-}
-.日志列表 div { padding: 1px 0; border-bottom: 1px dotted rgba(255,255,255,0.04); }
-.日志列表 div:first-child { color: var(--字); }
+/* ---------------- 日志 ----------------
+ * v1.1：日志已上移到 .顶部块，旧的下方布局样式不再使用，只保留容器与列表样式（已在上面定义）。 */
 
 /* ---------------- 弹窗 ---------------- */
 .弹窗层 {
@@ -340,7 +420,8 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
 .调试行 input { width: 74px; }
 .调试输出 { margin-top: 8px; color: var(--绿); white-space: pre-wrap; max-height: 120px; overflow-y: auto; }
 .调试开关 {
-  position: fixed; right: 12px; bottom: 14px;
+  /* v1.1：底部多了一条固定页签栏（~48px），FAB 抬到它上面，不然会遮住「秘境/炼丹」 */
+  position: fixed; right: 10px; bottom: 58px;
   background: #222833; border: 1px solid #3d4a5c; color: var(--字弱);
   border-radius: 50%; width: 34px; height: 34px; font-size: 11px;
   cursor: pointer; z-index: 59; font-family: inherit;
@@ -350,11 +431,19 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
 @media (max-width: 560px) {
   body { font-size: 14px; }
   .屏幕 { padding: 8px; }
+  #主界面 { padding: 0; }
+  .顶部块 { padding: 0 6px; }
+  .行动区 { padding: 6px 6px 4px; }
+  .内容区 { padding: 8px 6px; }
+  .顶部块 .日志区 { height: 28vh; min-height: 84px; }
   .状态格 { grid-template-columns: repeat(2, 1fr); }
   .战斗双方 { grid-template-columns: 1fr; }
-  .顶栏 { font-size: 13px; }
+  .顶栏 { font-size: 12px; }
   .头名 { font-size: 15px; }
-  .修为操作 .按钮 { flex: 1 1 calc(50% - 4px); }
+  .顶栏右 { gap: 6px; }
+  .修为操作 .按钮 { flex: 1 1 calc(50% - 4px); padding: 9px 6px; font-size: 13px; }
+  .页签钮 { padding: 12px 11px; font-size: 13px; }
+  .历法 { font-size: 12px; }
   .弹窗 { max-height: 92vh; }
   .弹窗体 { padding: 10px; }
   .调试面板 { width: calc(100vw - 20px); }

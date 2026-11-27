@@ -44,51 +44,84 @@
 
 <!-- ===================== 主界面 ===================== -->
 <div id="主界面" class="屏幕 隐藏">
-  <header class="顶栏">
-    <div class="顶栏左">
-      <span id="头名" class="头名">无名</span>
-      <span id="头境界" class="头境界">练气一层</span>
-      <span id="头弟子" class="头弟子">记名弟子</span>
-    </div>
-    <div class="顶栏右">
-      <span id="头灵石">100 下品</span>
-      <span id="头贡献">0 贡献</span>
-      <button id="存档按钮" class="小按钮">存档</button>
-    </div>
-  </header>
+  <!-- 顶部固定块：状态条 + 日志 -->
+  <div class="顶部块">
+    <header class="顶栏">
+      <div class="顶栏左">
+        <span id="头名" class="头名">无名</span>
+        <span id="头境界" class="头境界">练气一层</span>
+        <span id="头弟子" class="头弟子">记名弟子</span>
+      </div>
+      <div class="顶栏右">
+        <span id="头年龄" class="头小事">16 岁</span>
+        <span id="头灵石">100 下品</span>
+        <span id="头贡献">0 贡献</span>
+        <button id="存档按钮" class="小按钮">存档</button>
+      </div>
+    </header>
 
-  <section class="状态区">
-    <div class="状态主">
-      <div class="条 气血条">
-        <div class="条填" id="气血填"></div>
-        <span class="条字" id="气血字">0 / 0</span>
+    <section class="状态区">
+      <div class="状态主">
+        <div class="条 气血条">
+          <div class="条填" id="气血填"></div>
+          <span class="条字" id="气血字">0 / 0</span>
+        </div>
+        <div class="条 蓝量条">
+          <div class="条填" id="蓝量填"></div>
+          <span class="条字" id="蓝量字">0 / 0</span>
+        </div>
+        <div class="条 道行条">
+          <div class="条填" id="道行填"></div>
+          <span class="条字" id="道行字">0 / 0</span>
+        </div>
+        <div class="条 元气条">
+          <div class="条填" id="元气填"></div>
+          <span class="条字" id="元气字">0 / 0</span>
+        </div>
       </div>
-      <div class="条 蓝量条">
-        <div class="条填" id="蓝量填"></div>
-        <span class="条字" id="蓝量字">0 / 0</span>
+      <div class="时间行">
+        <span id="历法" class="历法">天衡历 1 年 1 月 1 日 · 子时</span>
+        <span id="距突破" class="小字">距下次突破还需 —</span>
       </div>
-      <div class="条 道行条">
-        <div class="条填" id="道行填"></div>
-        <span class="条字" id="道行字">0 / 0</span>
+      <div class="位置行">
+        <span id="当前位置">外门·杂役院</span>
+        <span id="当前灵气" class="小字"></span>
       </div>
-      <div class="条 元气条">
-        <div class="条填" id="元气填"></div>
-        <span class="条字" id="元气字">0 / 0</span>
-      </div>
-    </div>
-    <div class="状态格" id="属性格"></div>
+    </section>
+
+    <!-- 日志：状态条之下、行动按钮之上（v1.1 需求①） -->
+    <section class="日志区">
+      <div class="日志头">日志 <button id="清日志" class="小按钮">清空</button></div>
+      <div id="日志列表" class="日志列表"></div>
+    </section>
+  </div>
+
+  <!-- 行动按钮 -->
+  <div class="行动区">
+    <div class="进度槽"><div id="行动进度" class="进度填"></div></div>
     <div class="修为操作">
-      <button class="按钮 主按钮" data-操作="打坐">打坐（5 旬）</button>
-      <button class="按钮" data-操作="休息">休息（3 旬）</button>
+      <button class="按钮 主按钮" data-操作="打坐">打坐</button>
+      <button class="按钮" data-操作="闭关">闭关</button>
+      <button class="按钮" data-操作="休息">休息</button>
       <button class="按钮" data-操作="突破">突破</button>
       <button class="按钮" data-操作="事件">触发事件</button>
     </div>
-    <div class="位置行">
-      <span id="当前位置">外门·杂役院</span>
-      <span id="当前灵气" class="小字"></span>
-    </div>
-  </section>
+    <div id="行动提示" class="行动提示 小字"></div>
+  </div>
 
+  <!-- 内容区：八个页签各自一个容器，只显示当前页（v1.1 需求②） -->
+  <main id="内容区" class="内容区">
+    <div id="页-修炼" class="页"></div>
+    <div id="页-地图" class="页"></div>
+    <div id="页-背包" class="页"></div>
+    <div id="页-坊市" class="页"></div>
+    <div id="页-执事堂" class="页"></div>
+    <div id="页-委托" class="页"></div>
+    <div id="页-秘境" class="页"></div>
+    <div id="页-炼丹" class="页"></div>
+  </main>
+
+  <!-- 底部固定页签 -->
   <nav class="页签" id="页签">
     <button class="页签钮 选中" data-页="修炼">修炼</button>
     <button class="页签钮" data-页="地图">地图</button>
@@ -99,13 +132,6 @@
     <button class="页签钮" data-页="秘境">秘境</button>
     <button class="页签钮" data-页="炼丹">炼丹</button>
   </nav>
-
-  <main id="内容区" class="内容区"></main>
-
-  <section class="日志区">
-    <div class="日志头">日志 <button id="清日志" class="小按钮">清空</button></div>
-    <div id="日志列表" class="日志列表"></div>
-  </section>
 </div>
 
 <!-- ===================== 提示条（toast） ===================== -->

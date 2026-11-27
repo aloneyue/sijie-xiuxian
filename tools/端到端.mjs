@@ -273,77 +273,168 @@ async function 弹窗状态() {
         await 检查横向溢出('主界面 390×844');
         await 扫描文本('主界面');
 
-        console.log('\n=== 3. 打坐 3 次 ===');
-        for (let i = 0; i < 3; i++) {
-            await 点选('.修为操作 [data-操作="打坐"]', '打坐按钮 #' + (i + 1));
-            await 小睡(120);
+
+        /* ================= v1.1 新增流程 ================= */
+        console.log('\n=== 3. 打坐一次：8 秒现实时间 + 结算 ===');
+        const 打坐前 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 天数:r.天数, 元气:r.元气, 冷却:r.打坐冷却旬};})()');
+        const 毫秒 = await 求值('四界.主控.打坐毫秒()');
+        步骤('打坐现实时长', 毫秒 + ' ms');
+        if (毫秒 !== 8000) 记录.文本问题.push('打坐现实时长应为 8000ms，实际 ' + 毫秒);
+
+        await 点选('.修为操作 [data-操作="打坐"]', '打坐按钮');
+        await 小睡(2200);
+        const 进行中 = await 求值(`(()=>{
+            const b=document.querySelector('.修为操作 [data-操作="打坐"]');
+            const t=(document.getElementById('行动提示')||{}).textContent||'';
+            const w=(document.getElementById('行动进度')||{}).style||{};
+            return { 禁用: !!b.disabled, 提示: t, 进度宽: w.width||'' };
+        })()`);
+        步骤('吐纳进行中（约 2.2s）', JSON.stringify(进行中));
+        if (!进行中.禁用) 记录.命中失败.push('打坐进行中按钮没有被禁用（会重复结算）');
+        if (!/吐纳中|闭关中/.test(进行中.提示)) 记录.文本问题.push('进行中没有显示「吐纳中…」倒计时：' + 进行中.提示);
+        await 后图('打坐进行中');
+
+        // 连点 10 次：运功中按钮 disabled，不得叠加
+        for (let i = 0; i < 10; i++) {
+            await 求值(`(()=>{const b=document.querySelector('.修为操作 [data-操作="打坐"]'); if(b) b.click(); return 1;})()`);
         }
-        const 打坐后 = await 求值(`(()=>{ const r=四界.主控.取(); return { 道行:r.道行, 元气:r.元气, 天数:r.天数, 日志条数: r.日志.length }; })()`);
-        步骤('打坐 3 次后', JSON.stringify(打坐后));
-        await 截图('04_打坐3次');
+        await 小睡(6800);   // 等剩余部分走完
+        const 打坐后 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 天数:r.天数, 元气:r.元气, 冷却:r.打坐冷却旬, 日志:(r.日志||[]).length};})()');
+        步骤('8 秒结束后的结算', JSON.stringify(打坐后) + '（中途连点 10 次）');
+        const 结算次数 = await 求值(`(()=>{const r=四界.主控.取(); return (r.日志||[]).filter(function(l){return l.indexOf('打坐 ')===0;}).length;})()`);
+        步骤('日志里「打坐」条数', 结算次数 + '（连点 10 次不应变成 11 条）');
+        if (结算次数 !== 1) 记录.文本问题.push('连点后打坐被结算了 ' + 结算次数 + ' 次（应只 1 次）');
+        if (打坐后.道行 <= 打坐前.道行) 记录.文本问题.push('打坐没有增加道行');
 
-        console.log('\n=== 4. 背包 / 坊市 / 地图 / 移动 ===');
+        // 冷却截图（点完打坐立刻就是调息中）
+        await 点选('#页签 [data-页="修炼"]', '修炼页签');
+        await 后图('冷却中的修炼');
+        const 冷却信息 = await 求值(`(()=>{
+            const b=document.querySelector('.修为操作 [data-操作="打坐"]');
+            const t=(document.getElementById('行动提示')||{}).textContent||'';
+            return { 禁用: !!b.disabled, 提示: t };
+        })()`);
+        步骤('调息中状态', JSON.stringify(冷却信息));
+        if (!冷却信息.禁用) 记录.命中失败.push('调息冷却期内打坐按钮没有禁用');
+        if (!/调息/.test(冷却信息.提示)) 记录.文本问题.push('调息期内没有显示「调息中 · 还剩 N 旬」：' + 冷却信息.提示);
+        await 截图('04_调息冷却');
+
+        // 休息把冷却推过去
+        await 点选('.修为操作 [data-操作="休息"]', '休息按钮');
+        await 小睡(300);
+        const 休息后 = await 求值('(()=>{const r=四界.主控.取(); return {天数:r.天数, 冷却:r.打坐冷却旬};})()');
+        步骤('休息后', JSON.stringify(休息后));
+
+        console.log('\n=== 4. 修炼页：日志在上 + 进度百分比 + 按钮耗时 ===');
+        await 点选('#页签 [data-页="修炼"]', '修炼页签');
+        await 小睡(200);
+        await 求值('window.scrollTo(0,0)');
+        const 修炼页 = await 求值(`(()=>{
+            const 页=document.getElementById('#页-修炼');
+            const el=document.getElementById('页-修炼') || 页;
+            const 文本=(el.textContent||'');
+            const 肝=document.querySelector('.修为操作 [data-操作="打坐"]');
+            return {
+                有百分比: /（\\d+\\.\\d%）/.test(文本) || /（\\d+%）/.test(文本),
+                片段: 文本.slice(0, 160),
+                打坐按钮: (肝 ? 肝.textContent : ''),
+                历法: (document.getElementById('历法')||{}).textContent||'',
+                距突破: (document.getElementById('距突破')||{}).textContent||''
+            };
+        })()`);
+        步骤('历法', 修炼页.历法);
+        步骤('距突破', 修炼页.距突破);
+        步骤('打坐按钮文案', 修炼页.打坐按钮);
+        if (!/天衡历/.test(修炼页.历法)) 记录.文本问题.push('历法没显示「天衡历 X 年 X 月 X 日 · 时辰」：' + 修炼页.历法);
+        // 进度百分比（需求⑥）：在 node 侧对拿回来的文本做真正的正则，避免模板里的转义坑
+        if (!/道行 [\d.万亿]+ \/ [\d.万亿]+（\d+(\.\d+)?%）/.test(修炼页.片段)) {
+            记录.文本问题.push('修炼页没有显示「道行 X / Y（Z%）」形式的百分比进度：' + 修炼页.片段.slice(0, 80));
+        }
+        if (!/旬/.test(修炼页.打坐按钮) || !/天/.test(修炼页.打坐按钮)) 记录.文本问题.push('打坐按钮没有标注耗时：' + 修炼页.打坐按钮);
+        if (!/还需 \d+ 次打坐/.test(修炼页.距突破)) 记录.文本问题.push('状态条没有显示「距下次突破还需 X 次打坐」：' + 修炼页.距突破);
+        await 后图('修炼页');
+        await 后图('修炼进度');
+        await 截图('05_修炼页_日志在上');
+
+        console.log('\n=== 5. 闭关：进行一次并截图 ===');
+        const 前闭关 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 天数:r.天数, 冷却:r.打坐冷却旬, 元气:r.元气};})()');
+        await 点选('.修为操作 [data-操作="闭关"]', '闭关按钮');
+        await 小睡(2600);
+        const 闭关中 = await 求值(`(()=>({提示:(document.getElementById('行动提示')||{}).textContent||''}))()`);
+        步骤('闭关进行中', 闭关中.提示);
+        await 后图('闭关进行中');
+        await 小睡(6000);
+        const 闭关后 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 天数:r.天数, 冷却:r.打坐冷却旬, 元气:r.元气};})()');
+        步骤('闭关结果', '道行 +' + (闭关后.道行 - 前闭关.道行) + '，天数 +' + (闭关后.天数 - 前闭关.天数) + '，冷却 ' + 闭关后.冷却 + ' 旬');
+        if (闭关后.道行 <= 前闭关.道行) 记录.文本问题.push('闭关没有增加道行');
+        if (!/闭关/.test(闭关中.提示)) 记录.文本问题.push('闭关进行中没有显示「闭关中…」：' + 闭关中.提示);
+        await 后图('闭关结果');
+        await 截图('06_闭关');
+
+        console.log('\n=== 6. 背包 / 坊市 / 地图 / 移动 ===');
         await 点选('#页签 [data-页="背包"]', '背包页签');
-        await 截图('05_背包');
+        await 后图('背包页');
+        await 截图('07_背包');
         await 扫描文本('背包页');
-
-        await 点选('#页签 [data-页="坊市"]', '坊市页签');
-        await 截图('06_坊市');
-        await 扫描文本('坊市页');
+        const 页可见 = await 求值(`(()=>{
+            const 名=['修炼','地图','背包','坊市','执事堂','委托','秘境','炼丹'];
+            const r={};
+            名.forEach(function(n){
+                const e=document.getElementById('页-'+n);
+                r[n] = e ? (getComputedStyle(e).display !== 'none') : 'missing';
+            });
+            return r;
+        })()`);
+        步骤('8 页的显示状态', JSON.stringify(页可见));
+        const 可见数 = Object.keys(页可见).filter(k => 页可见[k] === true).length;
+        if (可见数 !== 1) 记录.文本问题.push('同一时刻应只有 1 个页可见，实际 ' + 可见数 + ' 个：' + JSON.stringify(页可见));
 
         await 点选('#页签 [data-页="地图"]', '地图页签');
-        await 截图('07_地图');
-        const 有前往 = await 求值('!!document.querySelector("#内容区 button[data-操作=\\"去\\"]")');
+        await 后图('地图页');
+        await 截图('08_地图');
+        const 有前往 = await 求值('!!document.querySelector("#页-地图 button[data-操作=\\"去\\"]")');
         if (有前往) {
-            const 目标 = await 求值('document.querySelector("#内容区 button[data-操作=\\"去\\"]").dataset.地点');
-            await 点选('#内容区 button[data-操作="去"]', '前往按钮');
-            await 小睡(200);
+            const 目标 = await 求值('document.querySelector("#页-地图 button[data-操作=\\"去\\"]").dataset.地点');
+            await 点选('#页-地图 button[data-操作="去"]', '前往按钮');
+            await 小睡(250);
             步骤('移动一次', '目标 ' + 目标 + ' → 当前位置 ' + await 求值('document.getElementById("当前位置").textContent'));
         } else {
-            记录.文本问题.push('地图页：一个「前往」按钮都没有，无法移动');
+            记录.文本问题.push('地图页：一个「前往」按钮都没有');
         }
-        await 截图('08_移动后');
 
-        console.log('\n=== 5. F9 调试面板 ===');
-        await cdp.发('Input.dispatchKeyEvent', { type: 'keyDown', key: 'F9', code: 'F9', windowsVirtualKeyCode: 120, nativeVirtualKeyCode: 120 }, sid);
-        await cdp.发('Input.dispatchKeyEvent', { type: 'keyUp', key: 'F9', code: 'F9', windowsVirtualKeyCode: 120, nativeVirtualKeyCode: 120 }, sid);
+        console.log('\n=== 7. 调试面板：连点升阶不能突破版本上限 ===');
+        await 点选('#调试开关', '右下角调试按钮');
         await 小睡(200);
-        const 面板可见 = await 求值('!document.getElementById("调试面板").classList.contains("隐藏")');
-        步骤('F9 开关调试面板', 面板可见 ? '已展开' : '没展开（F9 没生效）');
-        if (!面板可见) 记录.命中失败.push('F9 没有打开调试面板');
+        // 先把境界压回 1 阶，再连点 40 次（模拟用户乱点）
+        await 求值(`(()=>{const r=四界.主控.取(); r.境界阶=1; r.道行=0; 四界.角色.回满(r); 四界.界面.渲染(); return r.境界阶;})()`);
+        for (let i = 0; i < 40; i++) await 求值(`(()=>{const b=document.querySelector('[data-调试="升阶"]'); if(b && !b.disabled) b.click(); return 1;})()`);
+        await 小睡(200);
+        const 钳制 = await 求值(`(()=>{
+            const r=四界.主控.取();
+            const b=document.querySelector('[data-调试="升阶"]');
+            return { 阶: r.境界阶, 阶名: 四界.数据.境界.取(r.境界阶).阶名, 上限: 四界.数据.配置.开放最高阶, 禁用: !!(b && b.disabled) };
+        })()`);
+        步骤('连点升阶 40 次后', JSON.stringify(钳制));
+        if (钳制.阶 !== 钳制.上限) 记录.文本问题.push('连点升阶后阶序 ' + 钳制.阶 + ' ≠ 上限 ' + 钳制.上限);
+        if (!钳制.禁用) 记录.命中失败.push('到上限后「升阶」按钮没有禁用');
+        await 后图('调试面板_上限');
         await 截图('09_调试面板');
-        // 关掉，免得挡住后面的点击
-        await 点选('#调试关闭', '调试面板关闭');
 
-        console.log('\n=== 6. 连点打坐 10 次（重复结算 / 弹窗叠层）===');
-        const 连点前 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 元气:r.元气, 天数:r.天数, 日志条数:r.日志.length};})()');
-        for (let i = 0; i < 10; i++) await 点选('.修为操作 [data-操作="打坐"]', '连点打坐 #' + (i + 1));
-        await 小睡(400);
-        const 连点后 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 元气:r.元气, 天数:r.天数, 日志条数:r.日志.length};})()');
-        const 增 = { 道行: 连点后.道行 - 连点前.道行, 元气: 连点后.元气 - 连点前.元气, 天数: 连点后.天数 - 连点前.天数, 日志: 连点后.日志条数 - 连点前.日志条数 };
-        步骤('连点 10 次打坐', '道行 +' + 增.道行 + '，元气 ' + 增.元气 + '，天数 +' + 增.天数 + '，日志 +' + 增.日志 + ' 条');
-        const 期望次数 = Math.min(10, Math.floor(连点前.元气 / 25));
-        记录.连点 = { 增, 期望最多结算: 期望次数, 前: 连点前, 后: 连点后 };
-        const 弹 = await 弹窗状态();
-        if (弹 && 弹.可见) 记录.命中失败.push('连点打坐后弹窗被打开（应无弹窗叠加）：' + 弹.标题);
-        const 弹窗数 = await 求值('document.querySelectorAll(".弹窗").length');
-        步骤('弹窗叠层检查', '可见=' + (弹 ? 弹.可见 : '?') + '，.弹窗 元素数=' + 弹窗数);
-        await 截图('10_连点打坐10次');
+        console.log('\n=== 8. 未开放境界字样检查 ===');
+        await 点选('#调试关闭', '关调试面板');
+        await 求值('window.scrollTo(0,0)');
+        const 禁词 = await 求值(`(()=>{
+            const 词=['合体','大乘','渡劫','炼虚','半仙'];
+            const 全 = ['修炼','地图','背包','坊市','执事堂','委托','秘境','炼丹'].map(function(n){
+                const e=document.getElementById('页-'+n); return e?e.innerText:'';
+            }).join('\\n') + '\\n' + (document.querySelector('.顶部块')||{}).innerText || '';
+            return 词.filter(function(w){ return 全.indexOf(w) >= 0; });
+        })()`);
+        步骤('页面内未开放境界字样', 禁词.length ? ('命中：' + 禁词.join('、')) : '无');
+        if (禁词.length) 记录.文本问题.push('页面上出现了未开放境界字样：' + 禁词.join('、'));
 
-        console.log('\n=== 6.5 打坐失败时玩家看得到反馈吗 ===');
-        const 前 = await 求值('(()=>{const r=四界.主控.取(); return {元气:r.元气, 道行:r.道行, 日志条数:r.日志.length, 提示:(document.getElementById("调试输出")||{}).textContent||""};})()');
-        await 点选('.修为操作 [data-操作="打坐"]', '打坐按钮（元气已打干时再点一次）');
-        await 小睡(300);
-        const 后 = await 求值('(()=>{const r=四界.主控.取(); return {元气:r.元气, 道行:r.道行, 日志条数:r.日志.length, 提示:(document.getElementById("调试输出")||{}).textContent||""};})()');
-        const 有反馈 = (后.日志条数 > 前.日志条数) || (后.提示 !== 前.提示);
-        步骤('元气不足时再点打坐', 有反馈 ? '有反馈' : '无任何反馈（道行/日志/提示都没变）');
-        if (!有反馈) 记录.文本问题.push('元气不足时点「打坐」：无日志、无提示、无任何变化（主控.打坐() 返回的失败消息被 界面.js 丢弃；且 界面.提示() 只写到隐藏的调试面板）');
-        await 截图('13_元气不足时点打坐');
-
-        console.log('\n=== 7. 844×390 横屏 ===');
-        await cdp.发('Emulation.setDeviceMetricsOverride', {
-            width: 844, height: 390, deviceScaleFactor: 2, mobile: true
-        }, sid);
+        console.log('\n=== 9. 844×390 横屏 ===');
+        await cdp.发('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true }, sid);
         await 小睡(400);
         await 检查横向溢出('主界面 844×390');
         await 截图('11_横屏_844x390');
@@ -351,64 +442,8 @@ async function 弹窗状态() {
         await 检查横向溢出('地图页 844×390');
         await 截图('12_横屏_地图');
 
-        console.log('\n=== 9. 修复后留档截图（qa/after/）===');
-        // 回到竖屏，用调试面板把境界抬到元婴，布置「开局」场景
-        await cdp.发('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, sid);
-        await 小睡(300);
-        await 点选('#调试开关', '右下角调试按钮');
-        await 小睡(150);
-        for (let i = 0; i < 3; i++) await 点选('[data-调试="升九阶"]', '调试：升九阶 #' + (i + 1));
-        await 点选('[data-调试="加灵石"]', '调试：加灵石');
-        await 点选('[data-调试="加贡献"]', '调试：加贡献');
-        await 点选('[data-调试="回满"]', '调试：回满');
-        await 点选('#调试关闭', '关调试面板');
-        await 点选('#页签 [data-页="修炼"]', '修炼页签');
-        await 小睡(250);
-        await 求值('window.scrollTo(0,0)');
-        await 小睡(150);
-        await 后图('开局');
-        步骤('截图 qa/after/开局.png', await 求值('document.getElementById("头境界").textContent'));
-
-        // 战斗：用调试面板指定一个强敌
-        await 点选('#调试开关', '调试按钮');
-        await 小睡(120);
-        await 求值(`(()=>{const s=document.getElementById('调试敌人'); if(s){s.value='N-25';} return s && s.value;})()`);
-        await 点选('[data-调试="打木桩"]', '调试：打这场');
-        await 小睡(400);
-        await 后图('战斗_第0回合');
-        const 有自动 = await 求值('!!document.querySelector("#弹窗体 [data-战斗=\\"自动\\"]")');
-        if (有自动) {
-            await 点选('#弹窗体 [data-战斗="自动"]', '战斗：自动到底');
-            await 小睡(300);
-        }
-        await 后图('战斗');
-        步骤('截图 qa/after/战斗.png', '回合 ' + await 求值(`(()=>{const t=(document.getElementById('弹窗体')||{}).textContent||''; const m=t.match(/第 (\\d+) 回合/); return m?m[1]:'?';})()`));
-        // 关掉战斗
-        const 有结束 = await 求值('!!document.querySelector("#弹窗脚 button")');
-        if (有结束) { await 点选('#弹窗脚 button', '结束战斗'); await 小睡(200); }
-
-        // 秘境：先把可能残留的弹窗关掉，再进秘境截图
-        for (let i = 0; i < 3; i++) {
-            const 开着 = await 求值(`!document.getElementById('弹窗层').classList.contains('隐藏')`);
-            if (!开着) break;
-            await 点选('#弹窗关闭', '关闭残留弹窗');
-            await 小睡(150);
-        }
-        await 点选('#页签 [data-页="秘境"]', '秘境页签');
-        await 小睡(250);
-        const 可进 = await 求值('(()=>{const b=document.querySelector("#内容区 button[data-操作=\\"进秘境\\"]"); return b? b.dataset.编号 : null;})()');
-        if (可进) {
-            await 点选('#内容区 button[data-操作="进秘境"]', '进入秘境');
-            await 小睡(400);
-        }
-        await 求值('window.scrollTo(0,0)');
-        await 小睡(150);
-        await 后图('秘境');
-        步骤('截图 qa/after/秘境.png', 可进 ? ('已进入 ' + 可进) : '没有可进的秘境（境界/入场费不足）');
-        await 检查横向溢出('修复后 390×844');
-        await 扫描文本('修复后')
-
-        console.log('\n=== 10. 收藏诊断信息 ===');        const 页面状态 = await 求值(`(()=>{
+        console.log('\n=== 10. 收藏诊断信息 ===');
+        const 页面状态 = await 求值(`(()=>{
             const r = 四界.主控.取();
             return r ? {
                 姓名: r.姓名, 境界: 四界.数据.境界.取(r.境界阶).阶名,

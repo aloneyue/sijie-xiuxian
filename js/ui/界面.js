@@ -92,7 +92,10 @@
         $('页签').addEventListener('click', function (e) {
             const 钮 = e.target.closest('[data-页]');
             if (!钮) return;
-            当前页 = 钮.dataset.页;
+            const 新页 = 钮.dataset.页;
+            // 离开修炼页 = 打断吐纳，按已过比例结算（需求⑦：不许白等也不许重复结算）
+            if (新页 !== 当前页) 结算运功若进行中();
+            当前页 = 新页;
             Array.prototype.forEach.call($('页签').children, function (b) {
                 b.classList.toggle('选中', b.dataset.页 === 当前页);
             });
@@ -106,11 +109,13 @@
             const 操作 = 钮.dataset.操作;
             const 我 = 主控.取();
             if (我 && 我.已寿终) { 界面.提示('你已坐化，只能重开一局', { 警告: true }); return; }
-            if (操作 === '打坐') {
-                const r = 主控.打坐();
-                if (r && !r.成功) 界面.提示(r.消息, { 警告: true });
-                界面.渲染();
-            } else if (操作 === '休息') {
+            if (操作 === '打坐' || 操作 === '闭关') {
+                开始运功(操作 === '闭关');
+                return;
+            }
+            // 其他行动：若正在吐纳，先按比例结算再执行（需求⑦）
+            结算运功若进行中();
+            if (操作 === '休息') {
                 const r = 主控.休息();
                 if (r && !r.成功) 界面.提示(r.消息, { 警告: true });
                 界面.渲染();
@@ -136,7 +141,79 @@
         $('内容区').addEventListener('click', 处理内容点击);
 
         if (四界.调试面板) 四界.调试面板.初始化();
+
+        // 关页面/切到后台：把吐纳按比例结算并存档（需求⑦）
+        const 离开 = function () {
+            const 我 = 主控.取();
+            if (!我) return;
+            if (主控.运功中()) {
+                结算运功若进行中();
+            }
+            try { 四界.存档.保存(我); } catch (e) { }
+        };
+        if (typeof document !== 'undefined' && document.addEventListener) {
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'hidden') 离开();
+            });
+        }
+        if (typeof window !== 'undefined' && window.addEventListener) {
+            window.addEventListener('pagehide', 离开);
+            window.addEventListener('beforeunload', 离开);
+        }
     };
+
+    /* ---------------- 运功（8 秒现实时间）----------------
+     * 为什么放在 UI 层：8 秒是“给玩家看”的节奏，core 不需要知道秒；
+     * core 只提供 运功开始/运功进度/运功结算（可注入假时钟，方便脚本断言）。
+     */
+    let 运功定时 = null;
+
+    function 开始运功(是闭关) {
+        const 我 = 主控.取();
+        if (!我) return;
+        const r = 主控.运功开始(是闭关);
+        if (!r.成功) { 界面.提示(r.消息, { 警告: true }); 界面.渲染(); return; }
+
+        const 填 = $('行动进度');
+        const 提 = $('行动提示');
+        if (填) { 填.classList.remove('跑'); 填.style.width = '0%'; }
+        刷新行动按钮(我);       // 此时 disabled 已置上
+
+        if (运功定时) { clearInterval(运功定时); 运功定时 = null; }
+        const 总 = r.毫秒;
+        const 刷 = function () {
+            const p = 主控.运功进度();
+            if (填) 填.style.width = (p * 100).toFixed(1) + '%';
+            if (提) {
+                const 剩秒 = Math.max(0, (总 * (1 - p)) / 1000);
+                提.textContent = (是闭关 ? '闭关中… ' : '吐纳中… ') + 剩秒.toFixed(1) + 's';
+                提.classList.remove('警告');
+            }
+            if (p >= 1) {
+                clearInterval(运功定时); 运功定时 = null;
+                const 结 = 主控.运功结算();
+                if (填) 填.style.width = '0%';
+                if (结 && 结.成功) 界面.提示(结.消息);
+                界面.渲染();
+            }
+        };
+        运功定时 = setInterval(刷, 100);
+        刷();
+    }
+
+    /** 若正在运功：立刻按已过比例结算（切页签/关页面/点其他按钮时用） */
+    function 结算运功若进行中() {
+        if (!主控.运功中()) return null;
+        if (运功定时) { clearInterval(运功定时); 运功定时 = null; }
+        const 结 = 主控.运功结算();
+        const 填 = $('行动进度');
+        if (填) 填.style.width = '0%';
+        if (结 && 结.成功) 界面.提示(结.消息);
+        return 结;
+    }
+
+    界面.开始运功 = 开始运功;
+    界面.结算运功若进行中 = 结算运功若进行中;
 
     function 更新属性说明() {
         const n = 选择属性.length;
@@ -186,7 +263,7 @@
         const 超上限 = 我.境界阶 >= (四界.数据.配置.开放最高阶 || 72);
 
         $('头名').textContent = 我.姓名;
-        $('头境界').textContent = 境界.阶名 + (我.境界阶 > (四界.数据.配置.开放最高阶 || 72) ? '（未开放）' : '');
+        $('头境界').textContent = 境界.阶名;
         $('头弟子').textContent = 我.弟子等级;
         $('头灵石').textContent = 数值.格式灵石(我.灵石);
         $('头贡献').textContent = 我.贡献点 + ' 贡献';
@@ -208,17 +285,102 @@
             ['剩余寿元', Math.max(0, 寿元 - 我.年龄) + ' 年'],
             ['负面', (四界.角色.负面总层数(我) || 0) + ' 层']
         ];
-        $('属性格').innerHTML = 格.map(function (对) {
+        const 格HTML = 格.map(function (对) {
             return '<div class="格项"><span class="格名">' + 对[0] + '</span><span class="格值">' + 转义(对[1]) + '</span></div>';
         }).join('');
+        // 属性格从顶部搬到修炼页，给日志腾首屏空间（v1.1）
+        属性格HTML = 格HTML;
 
+        $('头年龄').textContent = 我.年龄 + ' 岁';
         $('当前位置').textContent = 我.地点;
         const 地点 = 四界.数据.地图.按名取(我.地点);
         $('当前灵气').textContent = 地点 ? ('灵气 ×' + 四界.数据.地图.区域灵气[地点.区域] + '　危险 ' + 地点.危险) : '';
 
+        // 历法：时间必须有流动性（需求③）
+        $('历法').textContent = 四界.角色.日期文本(我.天数);
+
+        // 距下次突破还需 X 旬 + 还需 N 次打坐（需求③⑧）
+        const 需求 = 数值.道行需求(我.境界阶);
+        const 单次 = Math.max(1, 四界.角色.单次打坐收益(我));
+        const 缺 = Math.max(0, 需求 - 我.道行);
+        const 还需次 = Math.ceil(缺 / 单次);
+        const 旬每次 = 四界.角色.打坐旬数(我);
+        $('距突破').textContent = 缺 <= 0
+            ? '道行已足 · 可以突破'
+            : ('距下次突破还需 ' + 还需次 + ' 次打坐（约 ' + (还需次 * 旬每次) + ' 旬 / ' + (还需次 * 旬每次 * (四界.数据.配置.打坐.每旬天数 || 10)) + ' 天）');
+
+        刷新行动按钮(我);
         渲染内容(我, 汇总);
         渲染日志(我);
+        // v1.1 需求⑨：到版本上限后，调试面板的改境界按钮同步置灰
+        if (四界.调试面板 && 四界.调试面板.刷新上限锁) 四界.调试面板.刷新上限锁();
     };
+
+    /* 属性格 HTML（修炼页用） */
+    let 属性格HTML = '';
+
+    /* ---------------- 行动按钮：文案带耗时 + 冷却锁 ---------------- */
+    function 刷新行动按钮(我) {
+        const 每旬天 = 四界.数据.配置.打坐.每旬天数 || 10;
+        const 打坐计划 = 主控.打坐计划(我);
+        const 闭关计划 = 主控.闭关计划(我);
+        const 可用 = 主控.打坐可用(我);
+        const 运功中 = 主控.运功中();
+        const 休息旬 = 四界.数据.配置.元气.休息旬数;
+
+        const 钮打坐 = document.querySelector('.修为操作 [data-操作="打坐"]');
+        const 钮闭关 = document.querySelector('.修为操作 [data-操作="闭关"]');
+        const 钮休息 = document.querySelector('.修为操作 [data-操作="休息"]');
+        const 钮突破 = document.querySelector('.修为操作 [data-操作="突破"]');
+        const 钮事件 = document.querySelector('.修为操作 [data-操作="事件"]');
+
+        if (钮打坐) {
+            const 停 = !可用.可以 || 运功中;
+            钮打坐.disabled = 停;
+            钮打坐.innerHTML = '打坐<span class="按钮副">' + 打坐计划.旬 + ' 旬 · ' + 打坐计划.天 + ' 天 · 现实 ' + (主控.打坐毫秒() / 1000) + 's</span>';
+        }
+        if (钮闭关) {
+            钮闭关.disabled = !可用.可以 || 运功中;
+            钮闭关.innerHTML = '闭关<span class="按钮副">' + 闭关计划.旬 + ' 旬 · ' + 闭关计划.天 + ' 天（道行 ×' + 四界.角色.闭关收益系数() + '）</span>';
+        }
+        if (钮休息) {
+            钮休息.disabled = 运功中;
+            钮休息.innerHTML = '休息<span class="按钮副">' + 休息旬 + ' 旬 · ' + (休息旬 * 每旬天) + ' 天</span>';
+        }
+        if (钮突破) {
+            const 破 = 主控.突破信息(我);
+            let 副;
+            if (破.已到上限) 副 = '已至上限';
+            else if (!破.是否够道行) 副 = '道行不足 ' + Math.floor(我.道行) + '/' + 破.需求;
+            else {
+                const 总 = Math.min(0.95, 破.基础成功率 + 破.失败累计 + (破.可用丹药.reduce(function (a, b) { return a + b.数量; }, 0) ? 0 : 0));
+                副 = '成功率 ' + 数值.百分比显示(破.基础成功率 + 破.失败累计) +
+                    (破.是大境界 && 破.可用丹药.length ? ' · 丹 ×' + Math.min(5, 破.可用丹药.reduce(function (a, b) { return a + b.数量; }, 0)) : '') +
+                    (破.是大境界 ? ' · 失败退 ' + 破.失败退层 + ' 层' + (破.失败折寿 ? '·折寿 ' + 破.失败折寿 + ' 年' : '') : ' · 失败不掉层');
+            }
+            钮突破.disabled = 运功中;
+            钮突破.innerHTML = '突破<span class="按钮副">' + 副 + '</span>';
+        }
+        if (钮事件) {
+            钮事件.disabled = 运功中;
+            钮事件.innerHTML = '触发事件<span class="按钮副">' + (四界.数据.配置.事件.触发耗时天数 || 10) + ' 天</span>';
+        }
+
+        // 行动提示：调息/元气状态就写在这里（需求④）
+        const 提 = $('行动提示');
+        if (!提) return;
+        if (运功中) { return; }   // 运功中的文案由动画循环接管
+        if (!可用.可以) {
+            提.textContent = 可用.消息;
+            提.classList.add('警告');
+        } else {
+            const 冷 = 我.打坐冷却旬 || 0;
+            提.textContent = 冷 > 0
+                ? ('调息中 · 还剩 ' + Math.ceil(冷) + ' 旬（' + Math.ceil(冷 * 每旬天) + ' 天）')
+                : ('元气 ' + Math.floor(我.元气) + ' / ' + 四界.数据.配置.元气.上限 + '　可打坐');
+            提.classList.remove('警告');
+        }
+    }
 
     function 设条(名, 值, 上限) {
         const 比 = 上限 > 0 ? Math.max(0, Math.min(1, 值 / 上限)) : 0;
@@ -226,23 +388,46 @@
         $(名 + '字').textContent = 数值.格式数值(值) + ' / ' + 数值.格式数值(上限);
     }
 
+    /* ---------------- 日志（v1.1：最新在下，自动滚到底） ---------------- */
     function 渲染日志(我) {
         const 列 = 我.日志 || [];
-        $('日志列表').innerHTML = 列.slice(0, 40).map(function (l) {
+        // 主控.日志() 用的是 unshift（最新在前），显示上反过来：最新在下
+        const 显示 = 列.slice(0, 60).slice().reverse();
+        const 框 = $('日志列表');
+        框.innerHTML = 显示.map(function (l) {
             return '<div>' + 转义(l) + '</div>';
         }).join('') || '<div class="小字">还没有记录</div>';
+        框.scrollTop = 框.scrollHeight;
     }
 
+    /* ---------------- 内容区：八个页签各自一个容器（v1.1 需求②） ----------------
+     * 为什么改成 8 个容器而不是往一个块里堆：切页签时只要切 display，
+     * 页面不会重排、滚动位置也不会丢；同时满足“只渲染当前页、其他 display:none”。
+     */
+    const 页名单 = ['修炼', '地图', '背包', '坊市', '执事堂', '委托', '秘境', '炼丹'];
+
     function 渲染内容(我, 汇总) {
-        const 区 = $('内容区');
-        if (当前页 === '修炼') 区.innerHTML = 页修炼(我, 汇总);
-        else if (当前页 === '地图') 区.innerHTML = 页地图(我);
-        else if (当前页 === '背包') 区.innerHTML = 页背包(我, 汇总);
-        else if (当前页 === '坊市') 区.innerHTML = 页坊市(我);
-        else if (当前页 === '执事堂') 区.innerHTML = 页执事堂(我);
-        else if (当前页 === '委托') 区.innerHTML = 页委托(我, 汇总);
-        else if (当前页 === '秘境') 区.innerHTML = 页秘境(我, 汇总);
-        else if (当前页 === '炼丹') 区.innerHTML = 页炼丹(我);
+        const 生成 = {
+            修炼: function () { return 页修炼(我, 汇总); },
+            地图: function () { return 页地图(我); },
+            背包: function () { return 页背包(我, 汇总); },
+            坊市: function () { return 页坊市(我); },
+            执事堂: function () { return 页执事堂(我); },
+            委托: function () { return 页委托(我, 汇总); },
+            秘境: function () { return 页秘境(我, 汇总); },
+            炼丹: function () { return 页炼丹(我); }
+        };
+        页名单.forEach(function (名) {
+            const 容器 = $('页-' + 名);
+            if (!容器) return;
+            if (名 !== 当前页) {
+                容器.classList.remove('当前');
+                return;                     // 非当前页不渲染，只隐藏
+            }
+            try { 容器.innerHTML = 生成[名](); }
+            catch (e) { 容器.innerHTML = '<div class="列表项"><div class="项说 红">这一页渲染出错：' + 转义(e.message) + '</div></div>'; }
+            容器.classList.add('当前');
+        });
         检查结局(我);
     }
 
@@ -281,11 +466,34 @@
 
         let 破 = 主控.突破信息(我);
 
+        // 本阶修炼进度（需求⑥）：道行 / 需求 + 百分比 + 进度条
+        const 需求 = 数值.道行需求(我.境界阶);
+        const 比 = 需求 > 0 ? Math.max(0, Math.min(1, 我.道行 / 需求)) : 0;
+        const 单次 = Math.max(1, 四界.角色.单次打坐收益(我));
+        const 还需次 = Math.max(0, Math.ceil((需求 - 我.道行) / 单次));
+        const 旬每次 = 四界.角色.打坐旬数(我);
+        const 每旬天 = 四界.数据.配置.打坐.每旬天数 || 10;
+        const 进度块 = [
+            '<div class="列表项 进度卡">',
+            '<div class="项头"><span class="项名">本阶修炼</span>',
+            '<span class="小字">' + 境界.阶名 + ' · 第 ' + 我.境界阶 + ' 阶</span></div>',
+            '<div class="进度条"><div class="进度条填" style="width:' + (比 * 100).toFixed(1) + '%"></div></div>',
+            '<div class="项说">道行 ' + 数值.格式数值(我.道行) + ' / ' + 数值.格式数值(需求) +
+            '（' + (比 * 100).toFixed(1) + '%）</div>',
+            '<div class="项说">' + (还需次 <= 0
+                ? '道行已足，去点「突破」'
+                : ('距下次突破还需 ' + 还需次 + ' 次打坐（约 ' + (还需次 * 旬每次) + ' 旬 / ' + (还需次 * 旬每次 * 每旬天) + ' 天）')) + '</div>',
+            '<div class="项说">一次打坐：' + 旬每次 + ' 旬（' + (旬每次 * 每旬天) + ' 天），道行 +' + 单次 +
+            '，元气 −' + 四界.角色.打坐元气(我) + '，现实 ' + (主控.打坐毫秒() / 1000) + ' 秒</div>',
+            '</div>'
+        ].join('');
+
         return [
+            进度块,
+            '<div class="状态格">' + 属性格HTML + '</div>',
             '<div class="列表项">',
-            '<div class="项头"><span class="项名">' + 境界.阶名 + (我.境界阶 > (四界.数据.配置.开放最高阶 || 72) ? '（未开放）' : '') + '</span>',
-            '<span class="小字">' + 境界.大境界 + '｜第 ' + 我.境界阶 + ' / ' + (四界.数据.配置.开放最高阶 || 72) + ' 阶' +
-            ((四界.数据.配置.开放最高阶 || 72) < 153 ? '（合体以上未开放）' : '') + '</span></div>',
+            '<div class="项头"><span class="项名">' + 境界.阶名 + '</span>',
+            '<span class="小字">' + 境界.大境界 + '｜第 ' + 我.境界阶 + ' / ' + (四界.数据.配置.开放最高阶 || 36) + ' 阶（当前版本上限）</span></div>',
             '<div class="项说">五行属性：' + 属性文本 + '</div>',
             '<div class="项说">灵力系数：五行 ×' + 系.五行系数.toFixed(2) +
             '（' + 我.属性.length + ' 种）｜资质 ×' + 系.资质系数.toFixed(2) + '</div>',

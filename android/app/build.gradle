@@ -1,0 +1,110 @@
+// 玄衡界 · 安卓壳工程
+// 游戏本体是一个单文件 HTML，放在 assets/www/index.html，用 WebView 全屏加载。
+// 这样做的理由：游戏是纯前端、零依赖、存档在 localStorage；
+// 壳子只负责「给一个稳定的浏览器环境 + 图标 + 竖屏 + 全屏」，不参与玩法。
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.sijie.demo'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.sijie.demo"
+        minSdk 21          // 21 = Android 5.0；v1.1 下调以覆盖老机（WebView 版本才是真门槛）
+        targetSdk 34
+        versionCode 2
+        versionName "1.1"
+    }
+
+    buildTypes {
+        debug {
+            // 自用/小范围分发：debug 签名即可，装到手机不需要额外配置
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            // 不配置 signingConfig 时 release 产物是未签名的，装不上；
+            // 需要正式分发时再补 keystore（见 README-APK.md）
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // assets 里不要压缩 html，否则个别机型 WebView 读取会有异常；
+    // 我们只有 200KB 左右，不压缩也不影响体积。
+    androidResources {
+        noCompress 'html'
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+// ——————————————————————————————————————————————————————————————
+// 游戏本体同步（v1.2 修复：构建即同步）
+//
+// 背景：游戏本体是单文件 HTML（项目根的 dist\玄衡界.html）。历史上这里是靠
+// android\build_apk.ps1 手工烤进去的，于是出现过一个很难发现的坑：
+//   直接跑 `gradle assembleDebug`（或者用 IDE 点运行）时，assets/www/index.html
+//   还是上一版的一百多 KB 旧内容 —— 版本号是新的、玩法是旧的，装到手机上
+//   完全看不出哪里错了。
+// 所以这里把它固化成构建的一部分：preBuild 依赖 syncGameHtml，
+// 任何入口触发的构建都会先把 dist\玄衡界.html 原样覆盖到 assets/www/index.html。
+//
+// 路径用 projectDir 相对定位（app/ → ../../dist），这样工程整体换盘符/换目录也成立；
+// 用 android\build_apk.ps1 构建时，脚本会把 dist 一并复制到 ASCII 镜像的同级位置。
+// ——————————————————————————————————————————————————————————————
+def sjDistHtml = new File(projectDir, '../../dist/四界.html')
+def xhjAssetsWww = new File(projectDir, 'src/main/assets/www')
+def xhjAssetsHtml = new File(xhjAssetsWww, 'index.html')
+
+def syncGameHtml = tasks.register('syncGameHtml') {
+    group = 'sijie'
+    description = '把 dist/四界.html 原样复制为 assets/www/index.html（保证 APK 里不是旧内容）'
+    // 不做输入/输出声明：这一步只是 220KB 拷贝，宁可每次都跑，
+    // 也不要因为 up-to-date 检查而漏同步（漏同步就是“新版本号 + 旧玩法”）。
+    doLast {
+        if (!sjDistHtml.isFile()) {
+            throw new GradleException(
+                    "找不到游戏本体：${sjDistHtml.absolutePath}\n" +
+                    "  请先运行：\n" +
+                    "    C:\\Users\\Administrator\\nodejs\\node.exe tools\\build_single.mjs\n" +
+                    "  （在项目根目录执行，产出 dist\\玄衡界.html）\n" +
+                    "  或者直接用一键脚本：android\\build_apk.ps1（它会把 dist 带进镜像）")
+        }
+        def srcLen = sjDistHtml.length()
+        if (srcLen < 50000) {
+            throw new GradleException(
+                    "游戏本体异常：${sjDistHtml.absolutePath} 只有 ${srcLen} 字节，" +
+                    "不像完整的单文件版（正常 21 万字节左右），请重新生成")
+        }
+        // 先清空 assets/www，避免上一版的多文件结构（js/、css/）残留在包里
+        xhjAssetsWww.listFiles()?.each { f ->
+            if (f.isFile()) { f.delete() } else { delete(f) }
+        }
+        xhjAssetsWww.mkdirs()
+        // 字节级复制：不要用 getText/setText，任何转码都可能改坏中文
+        java.nio.file.Files.copy(sjDistHtml.toPath(), xhjAssetsHtml.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        def md5 = java.security.MessageDigest.getInstance('MD5')
+                .digest(java.nio.file.Files.readAllBytes(xhjAssetsHtml.toPath()))
+                .encodeHex().toString().toUpperCase()
+        logger.lifecycle("  [玄衡界] 游戏本体已同步 -> assets/www/index.html  ${xhjAssetsHtml.length()} 字节  MD5 ${md5}")
+    }
+}
+
+// preBuild 是所有变体构建的公共前置任务，挂在它前面就覆盖 assembleDebug/Release/IDE 运行
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn syncGameHtml }
+
+dependencies {
+    // 壳子只用系统 WebView，不引入 androidx.webkit：
+    // 我们没用到任何 WebKit 兼容 API，多挂一个库会让 dex 从 12KB 涨到 900KB、
+    // 还会把一堆 notification 资源打进来。保持「越小越好装」。
+}
