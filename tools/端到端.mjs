@@ -397,6 +397,137 @@ async function 弹窗状态() {
         await 扫描文本('主界面');
 
         /* ================= v1.1/v1.2 行动与时间 ================= */
+        /* ================= v1.4：☰ 抽屉 / 页头 / 内容区高度 ================= */
+        console.log('\n=== 2.5 ☰ 抽屉导航 + 非修练页页头 ===');
+        {
+            const 菜单钮 = await 求值(`(()=>{
+                const b = document.getElementById('菜单按钮');
+                if (!b) return null;
+                const r = b.getBoundingClientRect();
+                return { w: Math.round(r.width), h: Math.round(r.height), 可见: r.width > 0 && r.height > 0 };
+            })()`);
+            步骤('☰ 按钮', JSON.stringify(菜单钮));
+            if (!菜单钮) 记录.命中失败.push('左上角没有 ☰ 按钮');
+            else if (菜单钮.w < 44 || 菜单钮.h < 44) 记录.命中失败.push('☰ 热区不足 44×44：' + 菜单钮.w + '×' + 菜单钮.h);
+
+            // 初始：抽屉关着
+            const 初始 = await 求值(`(()=>{
+                const d = document.getElementById('抽屉');
+                const 遮 = document.getElementById('抽屉遮罩');
+                return { 开: d ? d.classList.contains('开') : null, 遮罩隐藏: 遮 ? 遮.classList.contains('隐藏') : null,
+                         位移: d ? getComputedStyle(d).transform : '' };
+            })()`);
+            步骤('抽屉初始态', JSON.stringify(初始));
+            if (初始.开) 记录.文本问题.push('抽屉初始就是打开的');
+
+            // 点 ☰ 打开
+            await 点选('#菜单按钮', '☰ 菜单按钮');
+            await 小睡(420);
+            const 开 = await 求值(`(()=>{
+                const d = document.getElementById('抽屉');
+                const 遮 = document.getElementById('抽屉遮罩');
+                const 项 = d ? d.querySelectorAll('.抽屉项') : [];
+                const r = d ? d.getBoundingClientRect() : { width: 0, height: 0 };
+                return {
+                    开: d ? d.classList.contains('开') : null,
+                    显示: d ? getComputedStyle(d).display : null,
+                    宽: Math.round(r.width),
+                    遮罩显示: 遮 ? getComputedStyle(遮).display : null,
+                    入口数: 项.length,
+                    入口名: Array.prototype.map.call(项, function(b){return b.textContent.replace(/^\d+/, '');}),
+                    有存读关: !!(document.getElementById('抽屉存档') && document.getElementById('抽屉读档') && document.getElementById('抽屉关于'))
+                };
+            })()`);
+            步骤('抽屉展开', JSON.stringify(开));
+            if (开.显示 === 'none') 记录.命中失败.push('点 ☰ 后抽屉仍是 display:none');
+            if (开.入口数 !== 8) 记录.文本问题.push('抽屉入口不是 8 个：' + 开.入口数);
+            if (!开.有存读关) 记录.文本问题.push('抽屉底部缺少存档/读档/关于');
+            if (开.遮罩显示 === 'none') 记录.文本问题.push('抽屉打开时遮罩没显示');
+            await 后图('抽屉展开');
+            await 截图('02c_抽屉展开');
+
+            // 点「背包」→ 抽屉关 + 当前页为背包 + 页头/内容区高度
+            await 求值(`(()=>{
+                const 项 = Array.prototype.filter.call(document.querySelectorAll('#抽屉列表 .抽屉项'), function(b){ return b.dataset.页 === '背包'; })[0];
+                项.click(); return 1;
+            })()`);
+            await 小睡(450);
+            const 背包页 = await 求值(`(()=>{
+                const d = document.getElementById('抽屉');
+                const 状态条 = document.getElementById('状态条');
+                const 页头 = document.getElementById('页头');
+                const 内容 = document.getElementById('内容区');
+                const 页 = document.getElementById('页-背包');
+                return {
+                    抽屉开: d ? d.classList.contains('开') : null,
+                    当前页: 页 ? (getComputedStyle(页).display !== 'none') : null,
+                    状态条高: 状态条 ? Math.round(状态条.getBoundingClientRect().height) : -1,
+                    状态条显示: 状态条 ? getComputedStyle(状态条).display : null,
+                    页头高: 页头 ? Math.round(页头.getBoundingClientRect().height) : -1,
+                    页头名: (document.getElementById('页头名')||{}).textContent || '',
+                    页头财: (document.getElementById('页头灵石')||{}).textContent || '',
+                    内容区高: 内容 ? Math.round(内容.getBoundingClientRect().height) : -1,
+                    横滚: document.documentElement.scrollWidth > window.innerWidth + 1
+                };
+            })()`);
+            步骤('点「背包」之后', JSON.stringify(背包页));
+            if (背包页.抽屉开) 记录.命中失败.push('点抽屉项后抽屉没有关闭');
+            if (!背包页.当前页) 记录.文本问题.push('点抽屉「背包」没有切到背包页');
+            if (!(背包页.状态条高 === 0)) 记录.文本问题.push('背包页仍在显示状态条（高 ' + 背包页.状态条高 + '）');
+            if (!(背包页.页头高 > 0 && 背包页.页头高 <= 56)) 记录.文本问题.push('背包页页头高度不在 1—56px：' + 背包页.页头高);
+            if (背包页.页头名 !== '背包') 记录.文本问题.push('页头左边不是页名：' + 背包页.页头名);
+            if (!(背包页.内容区高 >= 340)) 记录.横向溢出.push('背包页内容区只有 ' + 背包页.内容区高 + 'px（要求 ≥340）');
+            if (背包页.横滚) 记录.横向溢出.push('背包页出现横向滚动');
+            await 后图('背包页_无状态条');
+
+            // Esc 关抽屉
+            await 点选('#菜单按钮', '☰ 再开一次');
+            await 小睡(380);
+            await cdp.发('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 }, sid);
+            await cdp.发('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 }, sid);
+            await 小睡(400);
+            const 按Esc = await 求值(`!!document.getElementById('抽屉').classList.contains('开')`);
+            步骤('按 Esc 后抽屉是否还开着', 按Esc ? '还开着（不符）' : '已关闭');
+            if (按Esc) 记录.命中失败.push('按 Esc 没有关闭抽屉');
+
+            // 地图页：无状态条 + 页头
+            await 求值(`(()=>{ 四界.界面.切页('地图'); return 1; })()`);
+            await 小睡(300);
+            const 地图页 = await 求值(`(()=>{
+                const 状态条 = document.getElementById('状态条');
+                const 内容 = document.getElementById('内容区');
+                const 页 = document.getElementById('页-地图');
+                return {
+                    当前页: 页 ? (getComputedStyle(页).display !== 'none') : null,
+                    状态条高: 状态条 ? Math.round(状态条.getBoundingClientRect().height) : -1,
+                    内容区高: 内容 ? Math.round(内容.getBoundingClientRect().height) : -1,
+                    页头名: (document.getElementById('页头名')||{}).textContent || ''
+                };
+            })()`);
+            步骤('地图页', JSON.stringify(地图页));
+            if (地图页.状态条高 !== 0) 记录.文本问题.push('地图页仍在显示状态条');
+            if (地图页.页头名 !== '地图') 记录.文本问题.push('地图页页头名不对：' + 地图页.页头名);
+            if (!(地图页.内容区高 >= 340)) 记录.横向溢出.push('地图页内容区只有 ' + 地图页.内容区高 + 'px（要求 ≥340）');
+            await 后图('地图页_无状态条');
+            await 截图('02d_地图页_细窄页头');
+
+            // 回修炼页：状态条恢复
+            await 点选('#页签 [data-页="修炼"]', '修炼页签');
+            await 小睡(300);
+            const 修炼页 = await 求值(`(()=>{
+                const 状态条 = document.getElementById('状态条');
+                const 页头 = document.getElementById('页头');
+                return {
+                    状态条高: 状态条 ? Math.round(状态条.getBoundingClientRect().height) : -1,
+                    页头高: 页头 ? Math.round(页头.getBoundingClientRect().height) : -1
+                };
+            })()`);
+            步骤('修炼页', JSON.stringify(修炼页));
+            if (!(修炼页.状态条高 > 100)) 记录.文本问题.push('修炼页状态条高度异常：' + 修炼页.状态条高);
+            if (修炼页.页头高 !== 0) 记录.文本问题.push('修炼页不应显示页头（高 ' + 修炼页.页头高 + '）');
+            await 后图('修炼页_有状态条');
+        }
+
         console.log('\n=== 3. 打坐一次：8 秒现实时间 + 结算 ===');
         const 打坐前 = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 天数:r.天数, 元气:r.元气, 冷却:r.打坐冷却旬};})()');
         const 毫秒 = await 求值('四界.主控.打坐毫秒()');
@@ -758,6 +889,77 @@ async function 弹窗状态() {
         await 点选('#页签 [data-页="地图"]', '地图页签（横屏）');
         await 检查横向溢出('地图页 844×390');
         await 截图('12_横屏_地图');
+
+        console.log('\n=== 9.5 v1.4 C2：事件 30 秒现实冷却 ===');
+        await cdp.发('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, sid);
+        await 小睡(300);
+        await 点选('#页签 [data-页="修炼"]', '修炼页签');
+        // 把冷却清掉（前面几段可能已经触发过事件），直接调 core
+        await 求值(`(()=>{ 四界.主控.重置事件冷却(); 四界.界面.渲染(); return 1; })()`);
+        await 小睡(200);
+        const 事件前 = await 求值(`(()=>{const b=document.querySelector('.修为操作 [data-操作="事件"]'); return { 禁用: !!b.disabled, 文案: b.textContent };})()`);
+        步骤('触发事件按钮（冷却前）', JSON.stringify(事件前));
+        if (事件前.禁用) 记录.命中失败.push('冷却已重置，事件按钮仍是禁用');
+
+        // 连点 5 次：只应触发 1 次
+        for (let i = 0; i < 5; i++) {
+            await 求值(`(()=>{const b=document.querySelector('.修为操作 [data-操作="事件"]'); if(b && !b.disabled) b.click(); return 1;})()`);
+            await 小睡(80);
+        }
+        await 小睡(300);
+        const 冷却中 = await 求值(`(()=>{
+            const b = document.querySelector('.修为操作 [data-操作="事件"]');
+            const 剩 = 四界.主控.事件冷却剩秒();
+            return { 禁用: !!b.disabled, 文案: b.textContent, 剩秒: 剩 };
+        })()`);
+        步骤('连点 5 次后', JSON.stringify(冷却中));
+        if (!冷却中.禁用) 记录.命中失败.push('触发事件后按钮没有禁用');
+        if (冷却中.文案.indexOf('剩') < 0) 记录.文本问题.push('冷却中按钮文案不含「剩」：' + 冷却中.文案);
+        if (!(冷却中.剩秒 > 0)) 记录.文本问题.push('冷却剩秒不是正数：' + 冷却中.剩秒);
+        await 后图('事件冷却中');
+        await 截图('10b_事件冷却中');
+
+        // 模拟 +31 秒后恢复（用注入时钟，不真等 30 秒）
+        await 求值(`(()=>{
+            window.__t = Date.now() + 31000;
+            四界.主控.设时钟(function(){ return window.__t; });
+            四界.界面.渲染();
+            return 四界.主控.事件冷却剩秒();
+        })()`);
+        await 小睡(200);
+        const 恢复 = await 求值(`(()=>{
+            const b = document.querySelector('.修为操作 [data-操作="事件"]');
+            const r = { 禁用: !!b.disabled, 文案: b.textContent, 剩秒: 四界.主控.事件冷却剩秒() };
+            四界.主控.设时钟(null);
+            return r;
+        })()`);
+        步骤('模拟 +31 秒后', JSON.stringify(恢复));
+        if (恢复.禁用) 记录.命中失败.push('31 秒后事件按钮没恢复可点');
+        if (恢复.剩秒 !== 0) 记录.文本问题.push('31 秒后冷却没清零');
+
+        console.log('\n=== 9.6 v1.4 C3：隐藏事件（奇遇）样式 ===');
+        await 求值(`(()=>{ 四界.界面.触发事件('YH-01'); return 1; })()`);
+        await 小睡(400);
+        const 奇遇 = await 求值(`(()=>{
+            const 窗 = document.getElementById('弹窗');
+            const 标题 = (document.getElementById('弹窗标题')||{}).textContent || '';
+            const 体 = (document.getElementById('弹窗体')||{}).innerText || '';
+            const cs = 窗 ? getComputedStyle(窗) : null;
+            return {
+                可见: 窗 ? !document.getElementById('弹窗层').classList.contains('隐藏') : false,
+                奇遇类: 窗 ? 窗.classList.contains('奇遇') : null,
+                标题: 标题,
+                有奇遇标: 体.indexOf('奇遇') >= 0,
+                边框: cs ? cs.borderTopColor : ''
+            };
+        })()`);
+        步骤('隐藏事件弹窗', JSON.stringify(奇遇));
+        if (!奇遇.可见) 记录.命中失败.push('隐藏事件 YH-01 没有弹出');
+        if (!奇遇.奇遇类 || !奇遇.有奇遇标) 记录.文本问题.push('隐藏事件没用「奇遇」样式：' + JSON.stringify(奇遇));
+        await 后图('奇遇事件');
+        await 截图('10c_奇遇事件');
+        await 点选('#弹窗关闭', '关闭奇遇弹窗');
+        await 小睡(150);
 
         console.log('\n=== 10. 收藏诊断信息 ===');
         const 页面状态 = await 求值(`(()=>{

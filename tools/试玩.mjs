@@ -37,6 +37,7 @@ function 造元素() {
     };
 }
 const 存 = {};
+let 虚拟毫秒 = 0;
 const sandbox = {
     console: { log() { }, error() { }, warn() { }, info() { } },
     setTimeout() { }, clearTimeout() { },
@@ -149,6 +150,8 @@ function 选最佳地点(角色) {
 }
 
 function 处理一张事件卡(角色) {
+    // v1.4：事件有 30 秒现实冷却；沙箱里用假时钟每次 +31 秒，保持与以前一样的事件频率
+    虚拟毫秒 += 31000;
     const 抽 = 主控.抽事件();
     if (!抽.成功) return null;
     const 卡 = 抽.卡;
@@ -170,6 +173,8 @@ function 处理一张事件卡(角色) {
 
 function 跑一局(局, 种子) {
     vm.runInContext('__rand.seed(' + 种子 + ');', ctx);
+    虚拟毫秒 = 0;
+    主控.设时钟(function () { return 虚拟毫秒; });
     const 结果 = {
         局, 种子, 崩溃: null, 步数: 0, 终境界: '', 终阶: 1,
         年数: 0, 剩余寿元: 0, 秘境进过: false, 事件数: 0, 突破成功: 0, 突破失败: 0,

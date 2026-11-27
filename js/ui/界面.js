@@ -117,11 +117,46 @@
         $('页签').addEventListener('click', function (e) {
             const 钮 = e.target.closest('[data-页]');
             if (!钮) return;
-            当前页 = 钮.dataset.页;
-            Array.prototype.forEach.call($('页签').children, function (b) {
-                b.classList.toggle('选中', b.dataset.页 === 当前页);
+            切换页(钮.dataset.页);
+        });
+
+        /* ============ v1.4：☰ 抽屉导航 ============ */
+        const 抽屉项名单 = ['修炼', '地图', '背包', '坊市', '执事堂', '委托', '秘境', '炼丹'];
+        const 列表 = $('抽屉列表');
+        if (列表) {
+            列表.innerHTML = '';
+            抽屉项名单.forEach(function (名, i) {
+                const 项 = document.createElement('button');
+                项.className = '抽屉项';
+                项.type = 'button';
+                项.dataset.页 = 名;
+                项.innerHTML = '<span class="序">' + (i + 1) + '</span><span>' + 名 + '</span>';
+                项.addEventListener('click', function () {
+                    切换页(名);
+                    关抽屉();
+                });
+                列表.appendChild(项);
             });
-            界面.渲染();
+        }
+        $('菜单按钮').addEventListener('click', 切换抽屉);
+        $('抽屉遮罩').addEventListener('click', 关抽屉);
+        if (typeof document !== 'undefined' && document.addEventListener) {
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && 抽屉开着()) 关抽屉();
+            });
+        }
+        $('抽屉存档').addEventListener('click', function () {
+            const r = 四界.存档.保存(主控.取());
+            界面.提示(r.成功 ? '已存档（未结算的吐纳不入档）' : ('存档失败：' + r.原因));
+            关抽屉();
+        });
+        $('抽屉读档').addEventListener('click', function () {
+            关抽屉();
+            读档并渲染();
+        });
+        $('抽屉关于').addEventListener('click', function () {
+            关抽屉();
+            关于弹窗();
         });
 
         // 修为操作（v1.2：只锁当前正在跑的那个按钮，其余全可点；点就按进度结算再执行）
@@ -148,8 +183,7 @@
                 if (r && !r.成功) 界面.提示(r.消息, { 警告: true });
                 界面.渲染();
             } else if (操作 === '突破') { 界面.打开突破(); }
-            else if (操作 === '事件') { 界面.触发事件(); }
-        });
+            else if (操作 === '事件') { 界面.触发事件(); }        });
 
         // 存档（v1.2：不打断吐纳，存的只是已结算部分）
         $('存档按钮').addEventListener('click', function () {
@@ -461,6 +495,24 @@
 
         $('头年龄').textContent = 我.年龄 + ' 岁';
         $('当前位置').textContent = 我.地点;
+
+        // v1.4：整块状态条只属于「修练」页；其他 7 页换成细窄页头（页名 + 灵石·贡献）
+        const 是修练 = (当前页 === '修炼');
+        const 状态条 = $('状态条');
+        if (状态条) {
+            状态条.classList.toggle('隐藏', !是修练);
+            状态条.style.display = 是修练 ? '' : 'none';
+        }
+        const 页头 = $('页头');
+        if (页头) {
+            页头.classList.toggle('隐藏', 是修练);
+            if (!是修练) {
+                if ($('页头名')) $('页头名').textContent = 当前页;
+                if ($('页头灵石')) $('页头灵石').textContent = 数值.格式灵石(我.灵石);
+                if ($('页头贡献')) $('页头贡献').textContent = 我.贡献点 + ' 贡献';
+            }
+        }
+        刷新抽屉高亮();
         const 地点 = 四界.数据.地图.按名取(我.地点);
         $('当前灵气').textContent = 地点 ? ('灵气 ×' + 四界.数据.地图.区域灵气[地点.区域] + '　危险 ' + 地点.危险) : '';
 
@@ -529,8 +581,10 @@
             钮突破.innerHTML = '突破<span class="按钮副">' + 副 + '</span>';
         }
         if (钮事件) {
-            钮事件.disabled = false;
-            钮事件.innerHTML = '触发事件<span class="按钮副">' + (四界.数据.配置.事件.触发耗时天数 || 10) + ' 天</span>';
+            const 剩 = 主控.事件冷却剩秒 ? 主控.事件冷却剩秒() : 0;
+            钮事件.disabled = 剩 > 0;
+            钮事件.innerHTML = '触发事件<span class="按钮副">' +
+                (剩 > 0 ? ('冷却中 · 剩 ' + 剩 + 's') : ((四界.数据.配置.事件.触发耗时天数 || 10) + ' 天')) + '</span>';
         }
 
         // 行动提示：运功中由动画循环接管；否则写调息/元气状态
@@ -554,6 +608,87 @@
         $(名 + '填').style.width = (比 * 100).toFixed(1) + '%';
         $(名 + '字').textContent = 数值.格式数值(值) + ' / ' + 数值.格式数值(上限);
     }
+
+    /* ---------------- v1.4：☰ 抽屉 / 页头 / 切页 ---------------- */
+    function 抽屉开着() { const d = $('抽屉'); return !!(d && d.classList.contains('开')); }
+
+    function 开抽屉() {
+        const d = $('抽屉'), 遮 = $('抽屉遮罩');
+        if (遮) 遮.classList.remove('隐藏');
+        if (d) { d.classList.add('开'); d.setAttribute('aria-hidden', 'false'); }
+        刷新抽屉高亮();
+    }
+
+    function 关抽屉() {
+        const d = $('抽屉'), 遮 = $('抽屉遮罩');
+        if (d) { d.classList.remove('开'); d.setAttribute('aria-hidden', 'true'); }
+        /** 等滑出动画结束再隐藏遮罩（320ms），否则遮罩会提前消失、画面闪一下 */
+        const 收 = function () { if (遮 && !抽屉开着()) 遮.classList.add('隐藏'); };
+        if (typeof setTimeout === 'function') setTimeout(收, 330); else 收();
+    }
+
+    function 切换抽屉() { if (抽屉开着()) 关抽屉(); else 开抽屉(); }
+
+    function 刷新抽屉高亮() {
+        const d = $('抽屉');
+        const 我 = 主控.取();
+        if (我) {
+            if ($('抽屉名')) $('抽屉名').textContent = 我.姓名;
+            if ($('抽屉境界')) $('抽屉境界').textContent = 四界.数据.境界.取(我.境界阶).阶名;
+            if ($('抽屉弟子')) $('抽屉弟子').textContent = 我.弟子等级 || '';
+            if ($('抽屉灵石')) $('抽屉灵石').textContent = 数值.格式灵石(我.灵石);
+            if ($('抽屉贡献')) $('抽屉贡献').textContent = 我.贡献点 + ' 贡献';
+        }
+        const 列表 = $('抽屉列表');
+        if (列表 && 列表.children) {
+            Array.prototype.forEach.call(列表.children, function (b) {
+                b.classList.toggle('选中', b.dataset.页 === 当前页);
+            });
+        }
+        if (d) d.dataset.当前 = 当前页;
+    }
+
+    /** 切页（页签和抽屉共用）；v1.2：切页不打断吐纳 */
+    function 切换页(名) {
+        if (!名) return;
+        当前页 = 名;
+        const 页签 = $('页签');
+        if (页签 && 页签.children) {
+            Array.prototype.forEach.call(页签.children, function (b) {
+                b.classList.toggle('选中', b.dataset.页 === 当前页);
+            });
+        }
+        界面.渲染();
+    }
+
+    function 读档并渲染() {
+        const 存档 = 四界.存档.读取();
+        if (!存档) { 界面.提示('没有找到存档', { 警告: true }); return; }
+        主控.运功丢弃();
+        停止运功定时();
+        主控.设(存档);
+        界面.显示主界面();
+        界面.渲染();
+        const 迁 = 存档.__迁移;
+        if (迁 && 迁.警告) 界面.提示(迁.警告, { 警告: true, 时长: 6000 });
+        else 界面.提示('已读取存档');
+    }
+
+    function 关于弹窗() {
+        const 版 = 四界.数据.配置.存档版本 || '—';
+        const html = '<div class="卡正文">四界演示版 · 万法宗外门\n\n' +
+            '· 版本：' + 版 + '（人界篇，练气 → 元婴九层）\n' +
+            '· 纯原生 HTML/CSS/JS，零依赖、零网络\n' +
+            '· 存档在浏览器 localStorage（单槽，带版本迁移）\n' +
+            '· F9 开调试面板；左上角 ☰ 开导航\n</div>';
+        打开弹窗('关于', html, [{ 文字: '知道了', 主: true, 点击: 关闭弹窗 }]);
+    }
+
+    界面.开抽屉 = 开抽屉;
+    界面.关抽屉 = 关抽屉;
+    界面.切页 = 切换页;
+    界面.当前页 = function () { return 当前页; };
+    界面.抽屉开着 = 抽屉开着;
 
     /* ---------------- 日志（v1.1：最新在下，自动滚到底） ---------------- */
     function 渲染日志(我) {
@@ -1155,6 +1290,9 @@
      * ================================================== */
     function 打开弹窗(标题, 体HTML, 脚按钮) {
         $('弹窗标题').textContent = 标题;
+        // v1.4 C3：奇遇（隐藏事件）的金框样式
+        const 窗 = $('弹窗');
+        if (窗 && 窗.classList) 窗.classList.toggle('奇遇', /^奇遇/.test(String(标题 || '')));
         $('弹窗体').innerHTML = 体HTML;
         $('弹窗体').onclick = null;      // P2-5：不再让上一个弹窗的处理器残留下来
         const 脚 = $('弹窗脚');
@@ -1252,6 +1390,7 @@
         if (!抽.成功) {
             界面.提示(抽.消息, { 警告: true });
             界面.渲染();
+            启动事件冷却计时();
             return;
         }
         const 卡 = 抽.卡;
@@ -1261,12 +1400,31 @@
             return;
         }
         显示事件卡(卡);
+        启动事件冷却计时();
     };
+
+    /* v1.4 C2：事件冷却每秒刷一次按钮文案，到点自动恢复 */
+    let 事件冷却定时 = null;
+    function 启动事件冷却计时() {
+        if (typeof setInterval !== 'function') return;
+        if (事件冷却定时) { clearInterval(事件冷却定时); 事件冷却定时 = null; }
+        const 刷 = function () {
+            const 剩 = 主控.事件冷却剩秒 ? 主控.事件冷却剩秒() : 0;
+            const 我 = 主控.取();
+            if (我) 刷新行动按钮(我);
+            if (剩 <= 0) { clearInterval(事件冷却定时); 事件冷却定时 = null; }
+        };
+        刷();
+        事件冷却定时 = setInterval(刷, 1000);
+    }
 
     function 显示事件卡(卡) {
         const 我 = 主控.取();
         let html = '<div class="小字">' + 转义(卡.类型) + '｜' + 转义(卡.段) + '段' + (卡.限次 ? '｜一局限一次' : '') + '</div>';
+        // v1.4 C3：隐藏事件用不同样式（顶部「奇遇」金标 + 弹窗金框）
+        if (卡.隐藏) html = '<div class="奇遇标">奇遇</div>' + html;
         html += '<div class="卡正文">' + 转义(卡.正文 || '') + '</div>';
+        const 标题 = (卡.隐藏 ? '奇遇 · ' : '') + 卡.标题;
 
         if (卡.类型 === '战斗') {
             const 敌列 = 卡.敌人.map(function (e) {
@@ -1274,7 +1432,7 @@
                 return (数据 ? 数据.名称 : e.编号) + (e.数量 > 1 ? '×' + e.数量 : '');
             }).join('、');
             html += '<div class="项说">敌人：' + 转义(敌列) + '</div>';
-            打开弹窗(卡.标题, html, [
+            打开弹窗(标题, html, [
                 { 文字: '取消', 点击: 关闭弹窗 },
                 { 文字: '开战', 主: true, 点击: function () { 战前准备(卡); } }
             ]);
@@ -1289,7 +1447,7 @@
                 html += '</button>';
             });
             html += '</div>';
-            打开弹窗(卡.标题, html, [{ 文字: '离开', 点击: 关闭弹窗 }]);
+            打开弹窗(标题, html, [{ 文字: '离开', 点击: 关闭弹窗 }]);
             $('弹窗体').onclick = function (e) {
                 const 钮 = e.target.closest('[data-选项]');
                 if (!钮) return;

@@ -69,6 +69,8 @@
   <div class="顶部块">
     <header class="顶栏">
       <div class="顶栏左">
+        <!-- v1.4：左上角 ☰ 抽屉导航（44×44 热区） -->
+        <button id="菜单按钮" class="菜单按钮" aria-label="导航菜单" title="导航菜单 (☰)">☰</button>
         <span id="头名" class="头名">无名</span>
         <span id="头境界" class="头境界">练气一层</span>
         <span id="头弟子" class="头弟子">记名弟子</span>
@@ -81,7 +83,14 @@
       </div>
     </header>
 
-    <section class="状态区">
+    <!-- v1.4：非修练页的细窄页头（高 ≤ 56px）：代替状态块，页名 + 灵石·贡献 -->
+    <div id="页头" class="页头 隐藏">
+      <span id="页头名" class="页头名">背包</span>
+      <span class="页头财"><span id="页头灵石">100 下品</span><i>·</i><span id="页头贡献">0 贡献</span></span>
+    </div>
+
+    <!-- v1.4：整块状态条只属于「修练」页，其他页隐藏（#状态条） -->
+    <section class="状态区" id="状态条">
       <div class="状态主">
         <div class="条 气血条">
           <div class="条填" id="气血填"></div>
@@ -157,6 +166,22 @@
 
 <!-- ===================== 提示条（toast） ===================== -->
 <div id="提示条" class="提示条 隐藏" role="status" aria-live="polite"></div>
+
+<!-- ===================== ☰ 抽屉导航（v1.4） ===================== -->
+<div id="抽屉遮罩" class="抽屉遮罩 隐藏"></div>
+<aside id="抽屉" class="抽屉" aria-hidden="true">
+  <div class="抽屉头">
+    <div id="抽屉名" class="抽屉名">无名</div>
+    <div class="抽屉副"><span id="抽屉境界" class="头境界">练气一层</span><span id="抽屉弟子" class="头弟子">记名弟子</span></div>
+    <div class="抽屉财"><span id="抽屉灵石">100 下品</span><i>·</i><span id="抽屉贡献">0 贡献</span></div>
+  </div>
+  <nav id="抽屉列表" class="抽屉列表"></nav>
+  <div class="抽屉脚">
+    <button id="抽屉存档" class="小按钮">存档</button>
+    <button id="抽屉读档" class="小按钮">读档</button>
+    <button id="抽屉关于" class="小按钮">关于</button>
+  </div>
+</aside>
 
 <!-- ===================== 通用弹窗 ===================== -->
 <div id="弹窗层" class="弹窗层 隐藏">

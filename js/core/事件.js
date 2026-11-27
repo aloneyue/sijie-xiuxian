@@ -76,6 +76,7 @@
     function 卡硬可用(角色, 卡) {
         if (卡.限次 && 角色.已用事件.indexOf(卡.编号) >= 0) return false;
         if (卡.秘境名) return false;            // 秘境卡不进普通池
+        if (卡.隐藏) return false;              // v1.4 C3：隐藏事件只能走 抽隐藏事件()
         if (卡.战力) {
             const 汇总 = 四界.角色.计算属性(角色);
             if (汇总.战力 < 卡.战力) return false;
@@ -162,12 +163,31 @@
             const 卡 = 四界.数据.事件卡.取(指定编号);
             return 卡 || null;
         }
+        // v1.4 C3：先判隐藏事件（每大境界 1 张，概率 2%，一局一次）
+        const 隐 = 抽隐藏事件(角色);
+        if (隐) return 隐;
         const 池 = 可用卡(角色);
         if (!池.length) return null;
         // 限次卡优先出现
         const 限次池 = 池.filter(function (卡) { return 卡.限次; });
         const 全部 = 限次池.length && Math.random() < 0.45 ? 限次池 : 池;
         return 全部[Math.floor(Math.random() * 全部.length)];
+    }
+
+    /** 隐藏事件：当前大境界的那一张，未用过 + 掷中概率才给 */
+    function 抽隐藏事件(角色) {
+        const 概率 = (配置.事件 && 配置.事件.隐藏概率) || 0;
+        if (!(概率 > 0)) return null;
+        const 大境 = 四界.数据.境界.取(角色.境界阶).大境界;
+        const 候选 = 四界.数据.事件卡.列表.filter(function (卡) {
+            if (!卡.隐藏) return false;
+            if (卡.段 !== 大境) return false;
+            if (卡.限次 && 角色.已用事件.indexOf(卡.编号) >= 0) return false;
+            if (卡.境界 && (角色.境界阶 < 卡.境界[0] || 角色.境界阶 > 卡.境界[1])) return false;
+            return true;
+        });
+        if (!候选.length) return null;
+        return Math.random() < 概率 ? 候选[0] : null;
     }
 
     /* 带符号的数值文本：负值用 − ，避免「气血 10」看不出是扣 */
@@ -182,7 +202,13 @@
         if (!效果) return 日志;
         const 汇总 = 四界.角色.计算属性(角色);
 
-        if (效果.道行) {
+        if (效果.道行百分比) {
+            // v1.4 C1：按当阶需求的百分比给（卡面绝对值只当权重，不再直接相加）
+            const 需求 = 数值.道行需求(角色.境界阶);
+            const 量 = Math.max(1, Math.round(需求 * 效果.道行百分比));
+            角色.道行 += 量;
+            日志.push('道行 +' + 数值.格式数值(量) + '（当阶需求的 ' + (效果.道行百分比 * 100).toFixed(1) + '%）');
+        } else if (效果.道行) {
             角色.道行 = Math.max(0, 角色.道行 + 效果.道行);      // 道行不能被扣成负数
             日志.push('道行 ' + 带符号(效果.道行));
         }
@@ -276,6 +302,7 @@
         可用卡: 可用卡,
         秘境可用卡: 秘境可用卡,
         抽取: 抽取,
+        抽隐藏事件: 抽隐藏事件,
         应用效果: 应用效果,
         记录使用: 记录使用
     };
