@@ -53,47 +53,106 @@
         return { 满足: 缺.length === 0, 缺: 缺 };
     }
 
-    /* ---------------- 卡是否可出现 ---------------- */
-    function 卡可用(角色, 卡) {
-        // 限次卡用过就不再出现
+    /* ---------------- 卡是否可出现 ----------------
+     * 修复 P1-1：之前「地点 + 境界 + 道行」三重硬过滤，导致 48 张卡任何时刻只有 4—9 张可抽、
+     * 开局出生点一张也抽不到。现在分层：
+     *   硬条件（必须满足）：限次已用 / 秘境专用 / 战力门槛 / 灵石门槛 / 贡献门槛
+     *   软条件（参与排序与补位）：地点、境界区间、道行比例、段距
+     * 先给全部本地卡，不够就从「异地同段 → 异地邻段」逐级补到 配置.事件.最小池 张。
+     */
+    const 段名列表 = ['练气', '筑基', '金丹', '元婴'];
+
+    function 段序(卡) {
+        const i = 段名列表.indexOf(卡.段);
+        return i < 0 ? 1 : i + 1;
+    }
+    function 当前段序(角色) {
+        const i = 段名列表.indexOf(四界.数据.境界.取(角色.境界阶).大境界);
+        return i < 0 ? 1 : i + 1;
+    }
+
+    function 卡硬可用(角色, 卡) {
         if (卡.限次 && 角色.已用事件.indexOf(卡.编号) >= 0) return false;
-        // 秘境卡不进普通事件池，只能在对应秘境层内抽到
-        if (卡.秘境名) return false;
-        if (卡.地点 && 卡.地点.length) {
-            const 在 = 卡.地点.some(function (名) { return 名 === 角色.地点; });
-            if (!在) return false;
-        }
-        if (卡.境界) {
-            if (角色.境界阶 < 卡.境界[0] || 角色.境界阶 > 卡.境界[1]) return false;
-        }
+        if (卡.秘境名) return false;            // 秘境卡不进普通池
         if (卡.战力) {
             const 汇总 = 四界.角色.计算属性(角色);
             if (汇总.战力 < 卡.战力) return false;
-        }
-        if (卡.道行比例) {
-            const 需求 = 数值.道行需求(角色.境界阶);
-            if (角色.道行 / 需求 < 卡.道行比例) return false;
         }
         if (卡.灵石 && 角色.灵石 < 卡.灵石) return false;
         if (卡.贡献点 && 角色.贡献点 < 卡.贡献点) return false;
         return true;
     }
 
-    function 可用卡(角色) {
-        return 四界.数据.事件卡.列表.filter(function (卡) { return 卡可用(角色, 卡); });
+    function 卡评分(角色, 卡, 忽略地点) {
+        const 本地 = 忽略地点 ? true : (!卡.地点 || !卡.地点.length || 卡.地点.indexOf(角色.地点) >= 0);
+        const 含境界 = !卡.境界 || (角色.境界阶 >= 卡.境界[0] && 角色.境界阶 <= 卡.境界[1]);
+        const 道行够 = !卡.道行比例 || (角色.道行 / Math.max(1, 数值.道行需求(角色.境界阶)) >= 卡.道行比例);
+        const 距 = Math.abs(段序(卡) - 当前段序(角色));
+        return { 本地: 本地, 含境界: 含境界, 道行够: 道行够, 段距: 距 };
     }
 
-    /* 秘境层内可抽的卡：普通池（按地域/境界过）+ 对应秘境层的卡 */
+    function 卡可用(角色, 卡) {
+        if (!卡硬可用(角色, 卡)) return false;
+        const 评 = 卡评分(角色, 卡);
+        return 评.段距 <= (配置.事件 && 配置.事件.允许邻段 ? 1 : 0);
+    }
+
+    function 可用卡(角色, 选项) {
+        const 最小池 = (配置.事件 && 配置.事件.最小池) || 15;
+        const 允许邻段 = !配置.事件 || 配置.事件.允许邻段 !== false;
+        const 忽略地点 = !!(选项 && 选项.忽略地点);
+        const 本段 = 当前段序(角色);
+
+        const 候选 = [];
+        四界.数据.事件卡.列表.forEach(function (卡) {
+            if (!卡硬可用(角色, 卡)) return;
+            const 评 = 卡评分(角色, 卡, 忽略地点);
+            if (评.段距 > (允许邻段 ? 1 : 0)) return;
+            候选.push({ 卡: 卡, 评: 评 });
+        });
+
+        const 本地 = 候选.filter(function (x) { return x.评.本地; });
+        const 池 = 本地.slice();
+        if (池.length >= 最小池) return 池.map(function (x) { return x.卡; });
+
+        const 异地 = 候选.filter(function (x) { return !x.评.本地; });
+        const 分层 = [
+            function (x) { return x.评.段距 === 0 && x.评.含境界; },
+            function (x) { return x.评.段距 === 0; },
+            function (x) { return x.评.含境界; },
+            function () { return true; }
+        ];
+        const 已选 = new Set(池.map(function (x) { return x.卡.编号; }));
+        for (let i = 0; i < 分层.length; i++) {
+            if (池.length >= 最小池) break;
+            异地.filter(function (x) { return !已选.has(x.卡.编号); }).filter(分层[i]).forEach(function (x) {
+                if (池.length >= 最小池) return;
+                池.push(x);
+                已选.add(x.卡.编号);
+            });
+        }
+
+        // 全量排序：本地 > 含境界 > 道行够 > 段距小（只影响抽到概率，不改变达标线）
+        池.sort(function (a, b) {
+            const s = (b.评.本地 ? 8 : 0) + (b.评.含境界 ? 4 : 0) + (b.评.道行够 ? 2 : 0) - b.评.段距;
+            const t = (a.评.本地 ? 8 : 0) + (a.评.含境界 ? 4 : 0) + (a.评.道行够 ? 2 : 0) - a.评.段距;
+            return t - s;
+        });
+        return 池.map(function (x) { return x.卡; });
+    }
+
+    /* 秘境层内可抽的卡：忽略地点（人在秘境里，不在大地图某个点上）+ 对应秘境层的专属卡 */
     function 秘境可用卡(角色, 秘境名, 层) {
-        const 普通 = 可用卡(角色);
+        const 普通 = 可用卡(角色, { 忽略地点: true });
+        const 已有 = new Set(普通.map(function (c) { return c.编号; }));
         const 专属 = 四界.数据.事件卡.列表.filter(function (卡) {
-            if (!卡.秘境名) return false;
-            if (卡.秘境名 !== 秘境名) return false;
+            if (!卡.秘境名 || 卡.秘境名 !== 秘境名) return false;
             if (卡.秘境层 && 卡.秘境层 !== 层) return false;
             if (卡.限次 && 角色.已用事件.indexOf(卡.编号) >= 0) return false;
-            return true;
+            if (卡.境界 && (角色.境界阶 < 卡.境界[0] || 角色.境界阶 > 卡.境界[1])) return false;
+            return !已有.has(卡.编号);
         });
-        return 普通.concat(专属);
+        return 专属.concat(普通);      // 专属卡排前面，抽到时更有味道
     }
 
     function 抽取(角色, 指定编号) {
@@ -122,7 +181,7 @@
         const 汇总 = 四界.角色.计算属性(角色);
 
         if (效果.道行) {
-            角色.道行 += 效果.道行;
+            角色.道行 = Math.max(0, 角色.道行 + 效果.道行);      // 道行不能被扣成负数
             日志.push('道行 ' + 带符号(效果.道行));
         }
         if (效果.灵石) {

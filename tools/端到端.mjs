@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
  * tools/端到端.mjs —— 真浏览器（Edge / Chrome）CDP 端到端验收
  * 用法：node tools/端到端.mjs
  *       可选：node tools/端到端.mjs <浏览器路径>
@@ -19,6 +19,8 @@ const 本目录 = path.dirname(fileURLToPath(import.meta.url));
 const 根目录 = path.resolve(本目录, '..');
 const 图目录 = path.join(根目录, 'qa', 'e2e');
 fs.mkdirSync(图目录, { recursive: true });
+const 后图目录 = path.join(根目录, 'qa', 'after');
+fs.mkdirSync(后图目录, { recursive: true });
 
 const 端口 = 9222 + (process.pid % 200);
 const 页面地址 = 'file:///' + path.join(根目录, 'index.html').replace(/\\/g, '/');
@@ -121,6 +123,12 @@ async function 截图(名) {
     fs.writeFileSync(文件, Buffer.from(r.data, 'base64'));
     记录.截图.push('qa/e2e/' + 名 + '.png');
     return 文件;
+}
+
+async function 后图(名) {
+    const r = await cdp.发('Page.captureScreenshot', { format: 'png' }, sid);
+    fs.writeFileSync(path.join(后图目录, 名 + '.png'), Buffer.from(r.data, 'base64'));
+    记录.截图.push('qa/after/' + 名 + '.png');
 }
 
 async function 取框(选择器) {
@@ -343,8 +351,64 @@ async function 弹窗状态() {
         await 检查横向溢出('地图页 844×390');
         await 截图('12_横屏_地图');
 
-        console.log('\n=== 8. 收藏诊断信息 ===');
-        const 页面状态 = await 求值(`(()=>{
+        console.log('\n=== 9. 修复后留档截图（qa/after/）===');
+        // 回到竖屏，用调试面板把境界抬到元婴，布置「开局」场景
+        await cdp.发('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, sid);
+        await 小睡(300);
+        await 点选('#调试开关', '右下角调试按钮');
+        await 小睡(150);
+        for (let i = 0; i < 3; i++) await 点选('[data-调试="升九阶"]', '调试：升九阶 #' + (i + 1));
+        await 点选('[data-调试="加灵石"]', '调试：加灵石');
+        await 点选('[data-调试="加贡献"]', '调试：加贡献');
+        await 点选('[data-调试="回满"]', '调试：回满');
+        await 点选('#调试关闭', '关调试面板');
+        await 点选('#页签 [data-页="修炼"]', '修炼页签');
+        await 小睡(250);
+        await 求值('window.scrollTo(0,0)');
+        await 小睡(150);
+        await 后图('开局');
+        步骤('截图 qa/after/开局.png', await 求值('document.getElementById("头境界").textContent'));
+
+        // 战斗：用调试面板指定一个强敌
+        await 点选('#调试开关', '调试按钮');
+        await 小睡(120);
+        await 求值(`(()=>{const s=document.getElementById('调试敌人'); if(s){s.value='N-25';} return s && s.value;})()`);
+        await 点选('[data-调试="打木桩"]', '调试：打这场');
+        await 小睡(400);
+        await 后图('战斗_第0回合');
+        const 有自动 = await 求值('!!document.querySelector("#弹窗体 [data-战斗=\\"自动\\"]")');
+        if (有自动) {
+            await 点选('#弹窗体 [data-战斗="自动"]', '战斗：自动到底');
+            await 小睡(300);
+        }
+        await 后图('战斗');
+        步骤('截图 qa/after/战斗.png', '回合 ' + await 求值(`(()=>{const t=(document.getElementById('弹窗体')||{}).textContent||''; const m=t.match(/第 (\\d+) 回合/); return m?m[1]:'?';})()`));
+        // 关掉战斗
+        const 有结束 = await 求值('!!document.querySelector("#弹窗脚 button")');
+        if (有结束) { await 点选('#弹窗脚 button', '结束战斗'); await 小睡(200); }
+
+        // 秘境：先把可能残留的弹窗关掉，再进秘境截图
+        for (let i = 0; i < 3; i++) {
+            const 开着 = await 求值(`!document.getElementById('弹窗层').classList.contains('隐藏')`);
+            if (!开着) break;
+            await 点选('#弹窗关闭', '关闭残留弹窗');
+            await 小睡(150);
+        }
+        await 点选('#页签 [data-页="秘境"]', '秘境页签');
+        await 小睡(250);
+        const 可进 = await 求值('(()=>{const b=document.querySelector("#内容区 button[data-操作=\\"进秘境\\"]"); return b? b.dataset.编号 : null;})()');
+        if (可进) {
+            await 点选('#内容区 button[data-操作="进秘境"]', '进入秘境');
+            await 小睡(400);
+        }
+        await 求值('window.scrollTo(0,0)');
+        await 小睡(150);
+        await 后图('秘境');
+        步骤('截图 qa/after/秘境.png', 可进 ? ('已进入 ' + 可进) : '没有可进的秘境（境界/入场费不足）');
+        await 检查横向溢出('修复后 390×844');
+        await 扫描文本('修复后')
+
+        console.log('\n=== 10. 收藏诊断信息 ===');        const 页面状态 = await 求值(`(()=>{
             const r = 四界.主控.取();
             return r ? {
                 姓名: r.姓名, 境界: 四界.数据.境界.取(r.境界阶).阶名,

@@ -1,11 +1,114 @@
 /* ============================================================
- * 存档.js —— localStorage 单槽存档，带版本号
+ * 存档.js —— localStorage 单槽存档，带版本号 + 字段迁移
+ *
+ * 读取流程：
+ *   1. JSON.parse，没有姓名 → null
+ *   2. 比对 配置.存档版本
+ *      · 相同    → 只做「缺字段补默认值」（防手改/半截档）
+ *      · 更旧    → 走迁移（补默认值）+ 记一条迁移日志
+ *      · 更新（未来档）→ 仍然给玩，但带 警告 字段，由界面提示
+ *   3. 返回角色对象，并挂 角色.__迁移 = { 从版本, 补全字段[], 警告 }
+ * 这样老档（只有 姓名/境界阶 的 v0 档）也能读、能玩，不会再 white screen。
  * ============================================================ */
 (function (根) {
     'use strict';
     const 四界 = 根.四界 || (根.四界 = {});
     const 配置 = 四界.数据.配置;
     const 键 = 配置.存档键;
+
+    /* 缺字段的默认值（迁移与兜底共用） */
+    function 默认表() {
+        return {
+            版本: 配置.存档版本,
+            姓名: '无名',
+            属性: ['火'],
+            资质: 50,
+            体质: null,
+            境界阶: 1,
+            道行: 0,
+            失败累计: 0,
+            气血: 1,
+            蓝量: 0,
+            元气: 100,
+            心境: 60,
+            年龄: 16,
+            天数: 0,
+            灵石: 0,
+            贡献点: 0,
+            弟子等级: '记名弟子',
+            地点: '外门·杂役院',
+            背包: [],
+            装备: { 武器: '', 衣物: '', 靴: '', 饰物: '' },
+            已学功法: [],
+            主修功法: '',
+            标记: [],
+            已用事件: [],
+            好感: {},
+            日志: [],
+            负面: [],
+            丹药冷却: {},
+            委托记录: {},
+            委托日计数: 0,
+            委托日: -1,
+            事件日: -1,
+            事件次数: 0,
+            秘境: null,
+            秘境记录: {},
+            寿元: 0,
+            已寿终: false,
+            死亡方式: '',
+            终老境界: '',
+            坐化于: '',
+            享年: 0,
+            结局已看: false
+        };
+    }
+
+    function 深(o) { return JSON.parse(JSON.stringify(o)); }
+
+    /* 把缺席字段补上；返回补了哪些字段名 */
+    function 补全(角色) {
+        const 默认 = 默认表();
+        const 补 = [];
+        for (const k in 默认) {
+            if (角色[k] === undefined || 角色[k] === null && k !== '体质' && k !== '秘境') {
+                if (角色[k] === null) continue;            // 体质/秘境 允许为 null
+                角色[k] = 深(默认[k]);
+                补.push(k);
+            }
+        }
+        // 结构型字段的二次兜底（老档可能给的是 null / 非预期类型）
+        if (!Array.isArray(角色.属性) || !角色.属性.length) { 角色.属性 = ['火']; 补.push('属性(重置)'); }
+        if (!Array.isArray(角色.背包)) { 角色.背包 = []; 补.push('背包(重置)'); }
+        if (!Array.isArray(角色.已学功法)) { 角色.已学功法 = []; 补.push('已学功法(重置)'); }
+        if (!Array.isArray(角色.标记)) { 角色.标记 = []; 补.push('标记(重置)'); }
+        if (!Array.isArray(角色.已用事件)) { 角色.已用事件 = []; 补.push('已用事件(重置)'); }
+        if (!Array.isArray(角色.日志)) { 角色.日志 = []; 补.push('日志(重置)'); }
+        if (!Array.isArray(角色.负面)) { 角色.负面 = []; 补.push('负面(重置)'); }
+        if (!角色.装备 || typeof 角色.装备 !== 'object') { 角色.装备 = { 武器: '', 衣物: '', 靴: '', 饰物: '' }; 补.push('装备(重置)'); }
+        ['武器', '衣物', '靴', '饰物'].forEach(function (部) {
+            if (角色.装备[部] === undefined) { 角色.装备[部] = ''; 补.push('装备.' + 部); }
+        });
+        if (!角色.好感 || typeof 角色.好感 !== 'object') { 角色.好感 = {}; 补.push('好感(重置)'); }
+        if (!角色.丹药冷却 || typeof 角色.丹药冷却 !== 'object') { 角色.丹药冷却 = {}; 补.push('丹药冷却(重置)'); }
+        if (!角色.秘境记录 || typeof 角色.秘境记录 !== 'object') { 角色.秘境记录 = {}; 补.push('秘境记录(重置)'); }
+        if (!角色.委托记录 || typeof 角色.委托记录 !== 'object') { 角色.委托记录 = {}; 补.push('委托记录(重置)'); }
+        if (角色.秘境 && (角色.秘境.结束 || !角色.秘境.格列表)) { 角色.秘境 = null; 补.push('秘境(清中断)'); }
+
+        // 好感补齐所有人物（新加了人物也不会出现 undefined）
+        const 人物列 = 四界.数据 && 四界.数据.人物 ? 四界.数据.人物.列表 : [];
+        人物列.forEach(function (p) {
+            if (typeof 角色.好感[p.名称] !== 'number') { 角色.好感[p.名称] = p.初好感; 补.push('好感.' + p.名称); }
+        });
+
+        // 数值兜底：非数字一律回默认（防止手改档刷出 NaN）
+        ['境界阶', '道行', '失败累计', '气血', '蓝量', '元气', '心境', '年龄', '天数', '灵石', '贡献点'].forEach(function (k) {
+            if (typeof 角色[k] !== 'number' || isNaN(角色[k])) { 角色[k] = 深(默认[k]); 补.push(k + '(NaN兜底)'); }
+        });
+        角色.境界阶 = Math.max(1, Math.min(配置.开放最高阶 || 72, Math.round(角色.境界阶)));
+        角色.心境 = Math.max(配置.心境.下限, Math.min(配置.心境.上限, 角色.心境));
+        return 补;
+    }
 
     function 有存储() {
         try { return typeof localStorage !== 'undefined' && localStorage !== null; } catch (e) { return false; }
@@ -17,7 +120,7 @@
             角色.版本 = 配置.存档版本;
             角色.保存时间 = new Date().toISOString();
             localStorage.setItem(键, JSON.stringify(角色));
-            return { 成功: true };
+            return { 成功: true, 版本: 角色.版本 };
         } catch (e) {
             return { 成功: false, 原因: '写入失败：' + e.message };
         }
@@ -25,15 +128,37 @@
 
     function 读取() {
         if (!有存储()) return null;
+        let 角色 = null;
         try {
             const 文本 = localStorage.getItem(键);
             if (!文本) return null;
-            const 角色 = JSON.parse(文本);
-            if (!角色 || !角色.姓名) return null;
-            return 角色;
+            角色 = JSON.parse(文本);
         } catch (e) {
             return null;
         }
+        if (!角色 || typeof 角色 !== 'object') return null;
+        if (!角色.姓名) return null;          // 只有「有没有名字」是硬门槛
+
+        const 旧版本 = 角色.版本 || '0.0.0';
+        const 补 = 补全(角色);
+        角色.版本 = 配置.存档版本;
+        const 警告 = 比版本(旧版本, 配置.存档版本) > 0
+            ? '这份存档来自更新的版本（' + 旧版本 + '），当前为 ' + 配置.存档版本 + '，可能有字段不认识'
+            : '';
+        角色.__迁移 = { 从版本: 旧版本, 补全字段: 补, 警告: 警告 };
+        return 角色;
+    }
+
+    /* 比版本：a>b 返回 1，等 0，小 -1（只按 x.y.z 数字段） */
+    function 比版本(a, b) {
+        const pa = String(a).split('.').map(function (x) { return parseInt(x, 10) || 0; });
+        const pb = String(b).split('.').map(function (x) { return parseInt(x, 10) || 0; });
+        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+            const x = pa[i] || 0, y = pb[i] || 0;
+            if (x > y) return 1;
+            if (x < y) return -1;
+        }
+        return 0;
     }
 
     function 有存档() { return !!读取(); }
@@ -48,6 +173,8 @@
         读取: 读取,
         有存档: 有存档,
         清除: 清除,
-        键: 键
+        补全: 补全,
+        比版本: 比版本,
+        默认表: 默认表
     };
 })(typeof window !== 'undefined' ? window : globalThis);
