@@ -1020,7 +1020,10 @@
         html += 目标 ? 战斗卡HTML(目标, '敌') : '<div class="战斗卡 敌"><div class="战斗名">没有目标</div></div>';
         html += '</div>';
 
-        // 招式按钮
+        // 招式按钮（战斗已结束时不再摆一堆点不动的按钮）
+        if (s.结束) {
+            html += '<div class="战斗操作"><span class="小字">战斗已结束，点右下角收尾</span></div>';
+        } else {
         html += '<div class="战斗操作">';
         const 动作 = 四界.战斗.可用动作(s);
         if (!动作.length) {
@@ -1035,6 +1038,7 @@
         html += '<button class="按钮 主按钮" data-战斗="自动">自动到底</button>';
         if (!s.结束) html += '<button class="按钮" data-战斗="逃跑">逃跑</button>';
         html += '</div>';
+        }
 
         html += '<details open><summary>战斗日志（逐回合）</summary>';
         html += '<div class="战斗日志">';
