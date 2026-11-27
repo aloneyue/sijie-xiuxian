@@ -325,8 +325,7 @@ select { max-width: 100%; }
   flex: 1 1 auto; min-height: 0;
   overflow-y: auto; overflow-x: hidden;
   padding: 10px; -webkit-overflow-scrolling: touch;
-}
-/* 每个页签一个独立容器，非当前页 display:none —— 不堆在一个块里 */
+}/* 每个页签一个独立容器，非当前页 display:none —— 不堆在一个块里 */
 .内容区 .页 { display: none; }
 .内容区 .页.当前 { display: block; }
 
@@ -527,14 +526,27 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
   .顶部块 { padding: 0 6px; }
   .行动区 { padding: 6px 6px 4px; }
   .内容区 { padding: 8px 6px; }
-  .顶部块 .日志区 { height: 28vh; min-height: 84px; }
+  .顶部块 .日志区 { height: 19vh; min-height: 104px; max-height: 22vh; }
+  .行动区 { padding: 6px 6px 4px; }
+  .内容区 { padding: 8px 6px; }
+  /* v1.3：手机上一屏要塞下 顶部块 + 行动区 + 内容区 + 页签；
+     日志 30vh + 5 个按钮两列时内容区只剩 32px。这里把日志与按钮各收一收，
+     实测 390×844 下内容区从 32px 回到 220px 上下。 */
+  .状态主 { gap: 4px; margin-bottom: 6px; }
+  .条 { height: 16px; font-size: 11px; }
+  .顶部块 .状态区 { padding: 6px 8px; }
+  .时间行 { padding-top: 2px; }
+  .位置行 { margin-top: 2px; padding-top: 2px; font-size: 12px; }
   .状态格 { grid-template-columns: repeat(2, 1fr); }
   .战斗双方 { grid-template-columns: 1fr; }
-  .顶栏 { font-size: 12px; }
+  .顶栏 { font-size: 12px; padding: 4px 2px; }
   .头名 { font-size: 15px; }
   .顶栏右 { gap: 6px; }
-  .修为操作 .按钮 { flex: 1 1 calc(50% - 4px); padding: 9px 6px; font-size: 13px; }
-  .页签钮 { padding: 12px 11px; font-size: 13px; }
+  .修为操作 { gap: 5px; }
+  .修为操作 .按钮 { flex: 1 1 calc(33.33% - 4px); padding: 7px 3px; font-size: 12.5px; }
+  .按钮副 { font-size: 9px; line-height: 1.2; }
+  .行动提示 { min-height: 14px; font-size: 11.5px; margin-top: 2px; }
+  .页签钮 { padding: 11px 10px; font-size: 13px; }
   .历法 { font-size: 12px; }
   .弹窗 { max-height: 92vh; }
   .弹窗体 { padding: 10px; }

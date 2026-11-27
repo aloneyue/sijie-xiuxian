@@ -798,19 +798,54 @@
             html += '</div>';
         });
 
-        html += '<div class="分区标题">已学功法（只能主修一部）</div>';
+        /* ---------------- 功法槽（v1.3） ----------------
+         * 心法 ×1（主修，唯一）/ 攻击 ×1 / 身法 ×1，三槽同时生效；已学不限数量。
+         * 升级按钮只给可升级功法展位（本版均「暂未开放」）。
+         */
+        const 槽 = 我.功法槽 || {};
+        const 专精 = 四界.角色.专精系数(我);
+        html += '<div class="分区标题">功法槽（三槽同时生效 · 本系专精 ×' + 专精.toFixed(2) + '）</div>';
+        ['心法', '攻击', '身法'].forEach(function (类别) {
+            const 编号 = 槽[类别] || '';
+            const 功 = 编号 ? 四界.数据.功法.取(编号) : null;
+            html += '<div class="列表项 功法槽" data-槽="' + 类别 + '">';
+            html += '<div class="项头"><span class="项名">' + 类别 + '槽</span>';
+            html += '<span class="小字">' + (功 ? (功.属性 + '·' + 功.阶 + '阶') : '未装备') + '</span></div>';
+            if (功) {
+                const 吃 = 四界.角色.专精适用(我, 功.属性);
+                html += '<div class="项说">' + 转义(功.名称) + (类别 === '心法' ? '　★主修' : '') +
+                    (吃 ? '　<span class="标签 好">本系专精 ×' + 专精.toFixed(2) + '</span>' : '') + '</div>';
+                html += '<div class="项说">' + 转义(功.文本) + '</div>';
+                const 层 = 四界.角色.功法层数(我, 编号);
+                html += '<div class="项操作">';
+                html += '<button class="小按钮" data-操作="卸下功法" data-槽="' + 类别 + '">卸下</button>';
+                // v1.3：升级系统只留骨架，按钮显示但禁用
+                html += '<button class="小按钮" data-操作="升级功法" data-编号="' + 编号 + '" disabled title="暂未开放">升级（第 ' + 层 + ' 层）· 暂未开放</button>';
+                html += '</div>';
+            } else {
+                html += '<div class="项说 小字">空槽——在下方「已学功法」里点「装到' + 类别 + '槽」</div>';
+            }
+            html += '</div>';
+        });
+
+        html += '<div class="分区标题">已学功法（' + 我.已学功法.length + ' 部，可分别装到对应槽）</div>';
+        if (!我.已学功法.length) html += '<div class="小字">还没有功法</div>';
         我.已学功法.forEach(function (编号) {
             const 功 = 四界.数据.功法.取(编号);
             if (!功) return;
-            const 主 = 我.主修功法 === 编号;
-            html += '<div class="列表项">';
-            html += '<div class="项头"><span class="项名">' + 转义(功.名称) + (主 ? ' ★主修' : '') + '</span>';
+            const 已装 = (槽[功.类别] === 编号);
+            const 可用 = 四界.主控.功法可用 ? 四界.主控.功法可用(我, 功) : { 可以: true };
+            html += '<div class="列表项' + (可用.可以 ? '' : ' 不可用') + '">';
+            html += '<div class="项头"><span class="项名">' + 转义(功.名称) + (已装 ? ' ★已装备' : '') + '</span>';
             html += '<span class="小字">' + 功.属性 + '·' + 功.类别 + '·' + 功.阶 + '阶</span></div>';
             html += '<div class="项说">' + 转义(功.文本) + '</div>';
-            if (!主 && 我.属性.indexOf(功.属性) >= 0) {
-                html += '<div class="项操作"><button class="小按钮" data-操作="主修" data-编号="' + 编号 + '">主修这部</button></div>';
+            html += '<div class="项操作">';
+            if (!已装 && 可用.可以) {
+                html += '<button class="小按钮" data-操作="装备功法" data-编号="' + 编号 + '">装到' + 功.类别 + '槽</button>';
+            } else if (!可用.可以) {
+                html += '<span class="小字">' + 转义(可用.原因) + '</span>';
             }
-            html += '</div>';
+            html += '</div></div>';
         });
 
         if (我.标记.length) {
@@ -1067,6 +1102,9 @@
         else if (操作 === '穿戴') r = 主控.穿戴(钮.dataset.编号);
         else if (操作 === '卸下') r = 主控.卸下(钮.dataset.部位);
         else if (操作 === '主修') r = 主控.主修功法(钮.dataset.编号);
+        else if (操作 === '装备功法') r = 主控.装备功法(钮.dataset.编号);
+        else if (操作 === '卸下功法') r = 主控.卸下功法(钮.dataset.槽);
+        else if (操作 === '升级功法') r = 主控.升级功法(钮.dataset.编号);
         else if (操作 === '服用') r = 主控.服用丹药(钮.dataset.编号);
         else if (操作 === '卖出') r = 主控.卖出(钮.dataset.类型, 钮.dataset.编号);
         else if (操作 === '买入') r = 主控.买入(钮.dataset.类型, 钮.dataset.编号);

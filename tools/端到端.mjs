@@ -590,11 +590,81 @@ async function 弹窗状态() {
         await 后图('闭关结果');
         await 截图('06_闭关');
 
-        console.log('\n=== 6. 背包 / 坊市 / 地图 / 移动 ===');
+        console.log('\n=== 6. 背包 / 功法槽（v1.3）/ 地图 / 移动 ===');
         await 点选('#页签 [data-页="背包"]', '背包页签');
         await 后图('背包页');
         await 截图('07_背包');
         await 扫描文本('背包页');
+
+        // ---- 功法槽：空槽态 / 已装备态 / 升级按钮禁用态 ----
+        const 糟空 = await 求值(`(()=>{
+            const e = document.getElementById('页-背包');
+            return {
+               文本: e.innerText,
+               槽数: document.querySelectorAll('#页-背包 .功法槽').length,
+               未装备: (e.innerText.match(/未装备/g) || []).length,
+               升级禁用: (function(){
+                   const b = document.querySelector('#页-背包 [data-操作="升级功法"]');
+                   return b ? !!b.disabled : null;
+               })(),
+               升级文案: (function(){
+                   const b = document.querySelector('#页-背包 [data-操作="升级功法"]');
+                   return b ? b.textContent : '';
+               })()
+            };
+        })()`);
+        步骤('功法槽（空槽态）', '槽数 ' + 糟空.槽数 + '，未装备 ' + 糟空.未装备 + '，升级按钮禁用=' + 糟空.升级禁用);
+        if (糟空.槽数 !== 3) 记录.文本问题.push('功法槽不是 3 个：' + 糟空.槽数);
+        if (糟空.未装备 < 2) 记录.文本问题.push('空槽没有显示「未装备」：' + 糟空.未装备 + ' 处');
+        if (糟空.升级禁用 !== true) 记录.命中失败.push('升级按钮没有禁用（应「暂未开放」）');
+        if (糟空.升级文案.indexOf('暂未开放') < 0) 记录.文本问题.push('升级按钮文案没有「暂未开放」：' + 糟空.升级文案);
+        await 后图('功法槽_空槽');
+        await 截图('07b_功法槽_空槽');
+
+        // 给角色发一部本属性攻击功法，再点「装到攻击槽」
+        await 求值(`(()=>{
+            const S = 四界, r = S.主控.取();
+            if (r.已学功法.indexOf('F-01') < 0) r.已学功法.push('F-01');
+            S.界面.渲染();
+            return r.已学功法.length;
+        })()`);
+        await 小睡(200);
+        const 有装备钮 = await 求值('!!document.querySelector(\'#页-背包 [data-操作="装备功法"]\')');
+        if (有装备钮) {
+            await 点选('#页-背包 [data-操作="装备功法"]', '装到攻击槽');
+            await 小睡(250);
+        } else {
+            记录.文本问题.push('已学功法里没有「装到…槽」按钮');
+        }
+        const 糟实 = await 求值(`(()=>{
+            const r = 四界.主控.取();
+            return { 槽: r.功法槽, 主修: r.主修功法 };
+        })()`);
+        步骤('装备后', JSON.stringify(糟实));
+        if (!糟实.槽 || !糟实.槽.攻击) 记录.文本问题.push('「装到攻击槽」没有生效：' + JSON.stringify(糟实));
+        await 后图('功法槽_已装备');
+        await 截图('07c_功法槽_已装备');
+        // 升级按钮禁用态单独留一张（直接算 scrollTop，把按钮推到内容区上部）
+        await 小睡(2800);
+        await 求值(`(()=>{
+            const 区 = document.getElementById('内容区');
+            const 钮 = document.querySelector('#页-背包 [data-操作="升级功法"]');
+            if (!区 || !钮) return 0;
+            const a = 区.getBoundingClientRect().top, b = 钮.getBoundingClientRect().top;
+            区.scrollTop += (b - a) - 30;
+            return 区.scrollTop;
+        })()`);
+        await 小睡(300);
+        const 升级态 = await 求值(`(()=>{
+            const 全 = Array.from(document.querySelectorAll('#页-背包 [data-操作="升级功法"]'));
+            return { 个数: 全.length, 全禁用: 全.length ? 全.every(b => b.disabled) : false,
+                     文案: 全.length ? 全[0].textContent : '',
+                     样式: 全.length ? getComputedStyle(全[0]).opacity : '' };
+        })()`);
+        步骤('升级按钮态', JSON.stringify(升级态));
+        if (!(升级态.个数 >= 1 && 升级态.全禁用)) 记录.命中失败.push('升级按钮应显示且全部 disabled：' + JSON.stringify(升级态));
+        await 后图('功法槽_升级按钮禁用');
+        await 截图('07d_功法槽_升级按钮禁用');
         const 页可见 = await 求值(`(()=>{
             const 名=['修炼','地图','背包','坊市','执事堂','委托','秘境','炼丹'];
             const r={};
@@ -605,6 +675,16 @@ async function 弹窗状态() {
             return r;
         })()`);
         步骤('8 页的显示状态', JSON.stringify(页可见));
+        // v1.3：首屏布局自检——内容区不能被“顶部块 + 行动区 + 页签”挤没
+        const 布局 = await 求值(`(()=>{
+            const h = id => { const e = document.getElementById(id) || document.querySelector(id); if (!e) return 0; return Math.round(e.getBoundingClientRect().height); };
+            return { 视口: window.innerHeight, 顶部块: h('.顶部块'), 日志: h('.日志区'), 行动区: h('.行动区'), 内容区: h('内容区'), 页签: h('页签') };
+        })()`);
+        步骤('首屏布局高度', JSON.stringify(布局));
+        if (!(布局.内容区 >= 180)) {
+            记录.横向溢出.push('内容区太矮（' + 布局.内容区 + 'px）：顶部块 ' + 布局.顶部块 + ' / 行动区 ' + 布局.行动区 + ' / 页签 ' + 布局.页签);
+        }
+        if (!(布局.日志 >= 80)) 记录.文本问题.push('日志区太矮或不显示：' + 布局.日志);
         const 可见数 = Object.keys(页可见).filter(k => 页可见[k] === true).length;
         if (可见数 !== 1) 记录.文本问题.push('同一时刻应只有 1 个页可见，实际 ' + 可见数 + ' 个：' + JSON.stringify(页可见));
 
