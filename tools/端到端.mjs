@@ -732,6 +732,24 @@ async function 弹窗状态() {
         步骤('页面内未开放境界字样', 禁词.length ? ('命中：' + 禁词.join('、')) : '无');
         if (禁词.length) 记录.文本问题.push('页面上出现了未开放境界字样：' + 禁词.join('、'));
 
+        // v1.3.1：功法页 / 坊市 / 执事堂 不得出现「地阶」「天阶」（地/天阶功法已全部撤回）
+        for (const 页名 of ['背包', '坊市', '执事堂']) {
+            await 点选('#页签 [data-页="' + 页名 + '"]', 页名 + '页签（功法阶位检查）');
+            await 小睡(200);
+            const 阶词 = await 求值(`(()=>{
+                const e = document.getElementById('页-${页名}');
+                const t = e ? e.innerText : '';
+                return { 有地: t.indexOf('地阶') >= 0, 有天: t.indexOf('天阶') >= 0, 长度: t.length };
+            })()`);
+            步骤(页名 + '页是否出现地/天阶字样', JSON.stringify(阶词));
+            if (阶词.有地 || 阶词.有天) {
+                记录.文本问题.push('「' + 页名 + '」页出现了已撤回的阶位字样：' +
+                    (阶词.有地 ? '地阶 ' : '') + (阶词.有天 ? '天阶' : ''));
+            }
+        }
+        await 点选('#页签 [data-页="背包"]', '背包页签（切回）');
+        await 小睡(150);
+
         console.log('\n=== 9. 844×390 横屏 ===');
         await cdp.发('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true }, sid);
         await 小睡(400);
