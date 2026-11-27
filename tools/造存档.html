@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>造一份演示存档（仅截图/排查用）</title></head>
+<body style="background:#14161a;color:#8b94a3;font-family:sans-serif;padding:20px">
+<pre id="输出">处理中…</pre>
+<script src="../js/data/配置.js"></script>
+<script src="../js/data/境界.js"></script>
+<script src="../js/data/体质.js"></script>
+<script src="../js/data/地图.js"></script>
+<script src="../js/data/功法.js"></script>
+<script src="../js/data/装备.js"></script>
+<script src="../js/data/丹药.js"></script>
+<script src="../js/data/敌人.js"></script>
+<script src="../js/data/事件卡.js"></script>
+<script src="../js/data/人物.js"></script>
+<script src="../js/core/数据装配.js"></script>
+<script src="../js/core/数值.js"></script>
+<script src="../js/core/角色.js"></script>
+<script src="../js/core/存档.js"></script>
+<script src="../js/core/战斗.js"></script>
+<script src="../js/core/事件.js"></script>
+<script src="../js/core/主控.js"></script>
+<script>
+(function () {
+    const 四界 = window.四界;
+    const 主控 = 四界.主控;
+    const 角色 = 主控.新游戏('林砚', ['火', '木'], 88);
+
+    // 把它推到练气九层，给点家当，方便截图看出东西
+    角色.境界阶 = 9;
+    角色.道行 = Math.round(四界.数值.道行需求(9) * 0.42);
+    角色.失败累计 = 0.12;
+    角色.灵石 = 1840;
+    角色.贡献点 = 128;
+    角色.元气 = 70;
+   角色.心境 = 76;
+    四界.角色.回满(角色);
+
+    四界.角色.加物品(角色, '装备', 'E-107', 1);
+    四界.角色.加物品(角色, '装备', 'E-110', 1);
+    四界.角色.加物品(角色, '装备', 'E-111', 1);
+    四界.角色.加物品(角色, '丹药', 'P-01', 4);
+    四界.角色.加物品(角色, '丹药', 'P-06', 2);
+    四界.角色.加物品(角色, '材料', 'C-01', 7);
+    四界.角色.加物品(角色, '材料', 'C-15', 2);
+
+    主控.穿戴('E-107');
+    主控.穿戴('E-110');
+    主控.穿戴('E-111');
+    主控.移动('外门·药圃');
+    主控.日志('宗门发了「焚心经」给你，已主修。');
+    主控.日志('你在外门·药圃蹲了两旬，抓到第三垄的虫。');
+
+    const r = 四界.存档.保存(角色);
+     document.getElementById('输出').textContent =
+        (r.成功 ? '✅ 存档已写入 localStorage' : '❌ 存档失败：' + r.原因) +
+        '\n角色：' + 角色.姓名 + '｜' + 四界.数据.境界.取(角色.境界阶).阶名 +
+        '｜灵石 ' + 角色.灵石 + '｜贡献 ' + 角色.贡献点;
+})();
+</script>
+</body>
+</html>

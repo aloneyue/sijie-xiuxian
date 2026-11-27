@@ -1,0 +1,345 @@
+/* ============================================================
+ * style.css —— 纯手写，无依赖；窄屏单列
+ * ============================================================ */
+:root {
+  --底: #14161a;
+  --底2: #1c1f26;
+  --底3: #242832;
+  --线: #333a47;
+  --字: #d8dde6;
+  --字弱: #8b94a3;
+  --主: #7fb4d8;
+  --红: #d86a5a;
+  --绿: #6fc08a;
+  --金: #d8b25a;
+  --紫: #9b8cd8;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--底);
+  color: var(--字);
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+body { padding-bottom: 40px; }
+
+.隐藏 { display: none !important; }
+
+.屏幕 { max-width: 920px; margin: 0 auto; padding: 12px; }
+
+/* ---------------- 开局 ---------------- */
+.开局卡 {
+  background: var(--底2);
+  border: 1px solid var(--线);
+  border-radius: 10px;
+  padding: 20px 18px;
+  margin-top: 24px;
+}
+.开局卡 h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: 4px; color: var(--主); }
+.副标题 { margin: 0 0 18px; color: var(--字弱); font-size: 13px; letter-spacing: 2px; }
+
+.表单行 { margin-bottom: 16px; }
+.表单行 label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--字弱); }
+.提示 { color: var(--字弱); font-size: 12px; }
+
+input[type="text"], input[type="number"], select {
+  background: var(--底3);
+  border: 1px solid var(--线);
+  color: var(--字);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 15px;
+  font-family: inherit;
+  width: 100%;
+  max-width: 220px;
+}
+select { max-width: 100%; }
+
+.属性选择 { display: flex; flex-wrap: wrap; gap: 8px; }
+.属性钮 {
+  background: var(--底3);
+  border: 1px solid var(--线);
+  color: var(--字);
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 15px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.属性钮.选中 { background: var(--主); border-color: var(--主); color: #10151b; font-weight: 600; }
+
+.资质行 { display: flex; align-items: center; gap: 12px; }
+.资质值 { font-size: 22px; color: var(--金); font-weight: 600; }
+
+.开局按钮行 { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+
+.按钮 {
+  background: var(--底3);
+  border: 1px solid var(--线);
+  color: var(--字);
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.按钮:active { transform: translateY(1px); }
+.按钮:disabled { opacity: 0.4; cursor: not-allowed; }
+.主按钮 { background: var(--主); border-color: var(--主); color: #10151b; font-weight: 600; }
+.小按钮 {
+  background: var(--底3);
+  border: 1px solid var(--线);
+  color: var(--字);
+  border-radius: 5px;
+  padding: 3px 9px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.小按钮.危险 { border-color: var(--红); color: var(--红); }
+
+.小字 { font-size: 12px; color: var(--字弱); line-height: 1.5; }
+.红 { color: var(--红); }
+
+/* ---------------- 顶栏 ---------------- */
+.顶栏 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--线);
+  flex-wrap: wrap;
+}
+.顶栏左, .顶栏右 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.头名 { font-size: 16px; font-weight: 600; }
+.头境界 { color: var(--主); font-size: 14px; }
+.头弟子 { color: var(--字弱); font-size: 12px; border: 1px solid var(--线); border-radius: 4px; padding: 1px 6px; }
+.顶栏右 { font-size: 13px; color: var(--字弱); }
+.顶栏右 #头灵石 { color: var(--金); }
+.顶栏右 #头贡献 { color: var(--紫); }
+
+/* ---------------- 状态区 ---------------- */
+.状态区 {
+  background: var(--底2);
+  border: 1px solid var(--线);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+}
+.状态主 { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+.条 {
+  position: relative;
+  background: var(--底3);
+  border-radius: 5px;
+  height: 20px;
+  overflow: hidden;
+}
+.条填 { height: 100%; width: 0; transition: width 0.25s; }
+.气血条 .条填 { background: linear-gradient(90deg, #7a3a34, var(--红)); }
+.蓝量条 .条填 { background: linear-gradient(90deg, #2f4f6b, var(--主)); }
+.道行条 .条填 { background: linear-gradient(90deg, #6a5a2a, var(--金)); }
+.元气条 .条填 { background: linear-gradient(90deg, #2f5a3f, var(--绿)); }
+.条字 {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: #eef2f7; text-shadow: 0 1px 2px #000;
+}
+
+.状态格 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.格项 {
+  background: var(--底3);
+  border-radius: 6px;
+  padding: 6px 8px;
+  text-align: center;
+}
+.格项 .格名 { display: block; font-size: 11px; color: var(--字弱); }
+.格项 .格值 { font-size: 14px; color: var(--字); font-weight: 600; }
+
+.修为操作 { display: flex; gap: 8px; flex-wrap: wrap; }
+.位置行 {
+  display: flex; justify-content: space-between;
+  margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--线);
+  font-size: 13px; color: var(--字弱);
+}
+
+/* ---------------- 页签 ---------------- */
+.页签 {
+  display: flex; gap: 4px; overflow-x: auto;
+  border-bottom: 1px solid var(--线);
+  padding-bottom: 0;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+.页签::-webkit-scrollbar { display: none; }
+.页签钮 {
+  background: none; border: none; border-bottom: 2px solid transparent;
+  color: var(--字弱); padding: 9px 12px; font-size: 14px;
+  cursor: pointer; white-space: nowrap; font-family: inherit;
+}
+.页签钮.选中 { color: var(--主); border-bottom-color: var(--主); }
+
+/* ---------------- 内容区 ---------------- */
+.内容区 { min-height: 240px; }
+.列表项 {
+  background: var(--底2);
+  border: 1px solid var(--线);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.列表项.不可用 { opacity: 0.5; }
+.项头 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.项名 { font-size: 15px; font-weight: 600; }
+.项价 { font-size: 13px; color: var(--金); }
+.项说 { font-size: 12px; color: var(--字弱); margin-top: 3px; }
+.项操作 { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.标签 {
+  display: inline-block; font-size: 11px; color: var(--字弱);
+  border: 1px solid var(--线); border-radius: 4px; padding: 0 5px; margin-right: 4px;
+}
+.标签.好 { color: var(--绿); border-color: var(--绿); }
+.标签.坏 { color: var(--红); border-color: var(--红); }
+.分区标题 {
+  font-size: 13px; color: var(--字弱);
+  margin: 14px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--线);
+}
+
+/* ---------------- 日志 ---------------- */
+.日志区 {
+  margin-top: 16px;
+  background: var(--底2);
+  border: 1px solid var(--线);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.日志头 {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px; color: var(--字弱); margin-bottom: 8px;
+}
+.日志列表 {
+  max-height: 200px; overflow-y: auto;
+  font-size: 12.5px; line-height: 1.7; color: var(--字弱);
+}
+.日志列表 div { padding: 1px 0; border-bottom: 1px dotted rgba(255,255,255,0.04); }
+.日志列表 div:first-child { color: var(--字); }
+
+/* ---------------- 弹窗 ---------------- */
+.弹窗层 {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+  display: flex; align-items: center; justify-content: center;
+  padding: 12px; z-index: 50;
+}
+.弹窗 {
+  background: var(--底2);
+  border: 1px solid var(--线);
+  border-radius: 10px;
+  width: 100%; max-width: 640px;
+  max-height: 88vh;
+  display: flex; flex-direction: column;
+}
+.弹窗头 {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px; border-bottom: 1px solid var(--线);
+  font-weight: 600; color: var(--主);
+}
+.弹窗体 { padding: 14px; overflow-y: auto; flex: 1; }
+.弹窗脚 {
+  padding: 10px 14px; border-top: 1px solid var(--线);
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+}
+.卡正文 { white-space: pre-wrap; font-size: 14px; line-height: 1.85; margin-bottom: 14px; color: var(--字); }
+.选项列表 { display: flex; flex-direction: column; gap: 8px; }
+.选钮 {
+  text-align: left;
+  background: var(--底3);
+  border: 1px solid var(--线);
+  color: var(--字);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.5;
+}
+.选钮:hover { border-color: var(--主); }
+.选钮:disabled { opacity: 0.4; cursor: not-allowed; }
+.选钮 .需求 { display: block; font-size: 11px; color: var(--红); margin-top: 3px; }
+
+/* ---------------- 战斗 ---------------- */
+.战斗区 { display: flex; flex-direction: column; gap: 10px; }
+.战斗双方 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.战斗卡 {
+  background: var(--底3); border-radius: 8px; padding: 10px;
+}
+.战斗卡.敌 { border: 1px solid #5a3434; }
+.战斗名 { font-size: 13px; color: var(--字弱); margin-bottom: 6px; }
+.战斗卡 .条 { height: 16px; margin-bottom: 4px; }
+.战斗卡 .条字 { font-size: 11px; }
+.战斗数值 { font-size: 11.5px; color: var(--字弱); }
+.回合头 { font-size: 13px; color: var(--金); text-align: center; }
+.战斗日志 {
+  max-height: 210px; overflow-y: auto;
+  background: #101216; border-radius: 6px; padding: 8px 10px;
+  font-size: 12.5px; line-height: 1.75; color: var(--字弱);
+}
+.战斗日志 .回 { color: var(--金); margin-top: 6px; }
+.战斗日志 .伤 { color: var(--字); }
+.战斗操作 { display: flex; gap: 8px; flex-wrap: wrap; }
+.buff行 { font-size: 11px; color: var(--紫); margin-top: 4px; }
+
+details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
+
+/* ---------------- 调试面板 ---------------- */
+.调试面板 {
+  position: fixed; right: 10px; bottom: 56px;
+  width: 300px; max-width: calc(100vw - 20px);
+  background: #101319;
+  border: 1px solid #3d4a5c;
+  border-radius: 8px;
+  z-index: 60;
+  font-size: 12px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+}
+.调试头 {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 10px; border-bottom: 1px solid var(--线);
+  color: var(--主); font-weight: 600;
+}
+.调试体 { padding: 8px 10px; max-height: 60vh; overflow-y: auto; }
+.调试行 { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.调试行 label { width: 52px; color: var(--字弱); flex: none; }
+.调试行 input, .调试行 select { padding: 4px 6px; font-size: 12px; }
+.调试行 input { width: 74px; }
+.调试输出 { margin-top: 8px; color: var(--绿); white-space: pre-wrap; max-height: 120px; overflow-y: auto; }
+.调试开关 {
+  position: fixed; right: 12px; bottom: 14px;
+  background: #222833; border: 1px solid #3d4a5c; color: var(--字弱);
+  border-radius: 50%; width: 34px; height: 34px; font-size: 11px;
+  cursor: pointer; z-index: 59; font-family: inherit;
+}
+
+/* ---------------- 窄屏单列 ---------------- */
+@media (max-width: 560px) {
+  body { font-size: 14px; }
+  .屏幕 { padding: 8px; }
+  .状态格 { grid-template-columns: repeat(2, 1fr); }
+  .战斗双方 { grid-template-columns: 1fr; }
+  .顶栏 { font-size: 13px; }
+  .头名 { font-size: 15px; }
+  .修为操作 .按钮 { flex: 1 1 calc(50% - 4px); }
+  .弹窗 { max-height: 92vh; }
+  .弹窗体 { padding: 10px; }
+  .调试面板 { width: calc(100vw - 20px); }
+}

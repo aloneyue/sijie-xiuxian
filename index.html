@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>四界演示版 · 万法宗</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ===================== 开局 ===================== -->
+<div id="开局屏" class="屏幕">
+  <div class="开局卡">
+    <h1>四界 · 人界</h1>
+    <p class="副标题">万法宗外门 · 记名弟子</p>
+
+    <div class="表单行">
+      <label>道号</label>
+      <input id="姓名输入" type="text" maxlength="8" placeholder="随便取个名字">
+    </div>
+
+    <div class="表单行">
+      <label>五行属性<span class="提示">（1—5 种，每多一种修炼 −11%）</span></label>
+      <div id="属性选择" class="属性选择"></div>
+      <div id="属性说明" class="小字"></div>
+    </div>
+
+    <div class="表单行">
+      <label>资质</label>
+      <div class="资质行">
+        <button id="掷资质" class="按钮">掷资质</button>
+        <span id="资质结果" class="资质值">—</span>
+      </div>
+      <div id="资质说明" class="小字"></div>
+    </div>
+
+    <div class="开局按钮行">
+      <button id="开局按钮" class="按钮 主按钮" disabled>开始修行</button>
+      <button id="读档按钮" class="按钮">读取存档</button>
+    </div>
+    <p id="开局提示" class="小字 红"></p>
+  </div>
+</div>
+
+<!-- ===================== 主界面 ===================== -->
+<div id="主界面" class="屏幕 隐藏">
+  <header class="顶栏">
+    <div class="顶栏左">
+      <span id="头名" class="头名">无名</span>
+      <span id="头境界" class="头境界">练气一层</span>
+      <span id="头弟子" class="头弟子">记名弟子</span>
+    </div>
+    <div class="顶栏右">
+      <span id="头灵石">100 下品</span>
+      <span id="头贡献">0 贡献</span>
+      <button id="存档按钮" class="小按钮">存档</button>
+    </div>
+  </header>
+
+  <section class="状态区">
+    <div class="状态主">
+      <div class="条 气血条">
+        <div class="条填" id="气血填"></div>
+        <span class="条字" id="气血字">0 / 0</span>
+      </div>
+      <div class="条 蓝量条">
+        <div class="条填" id="蓝量填"></div>
+        <span class="条字" id="蓝量字">0 / 0</span>
+      </div>
+      <div class="条 道行条">
+        <div class="条填" id="道行填"></div>
+        <span class="条字" id="道行字">0 / 0</span>
+      </div>
+      <div class="条 元气条">
+        <div class="条填" id="元气填"></div>
+        <span class="条字" id="元气字">0 / 0</span>
+      </div>
+    </div>
+    <div class="状态格" id="属性格"></div>
+    <div class="修为操作">
+      <button class="按钮 主按钮" data-操作="打坐">打坐（5 旬）</button>
+      <button class="按钮" data-操作="休息">休息（3 旬）</button>
+      <button class="按钮" data-操作="突破">突破</button>
+      <button class="按钮" data-操作="事件">触发事件</button>
+    </div>
+    <div class="位置行">
+      <span id="当前位置">外门·杂役院</span>
+      <span id="当前灵气" class="小字"></span>
+    </div>
+  </section>
+
+  <nav class="页签" id="页签">
+    <button class="页签钮 选中" data-页="修炼">修炼</button>
+    <button class="页签钮" data-页="地图">地图</button>
+    <button class="页签钮" data-页="背包">背包</button>
+    <button class="页签钮" data-页="坊市">坊市</button>
+    <button class="页签钮" data-页="执事堂">执事堂</button>
+    <button class="页签钮" data-页="委托">委托</button>
+    <button class="页签钮" data-页="秘境">秘境</button>
+    <button class="页签钮" data-页="炼丹">炼丹</button>
+  </nav>
+
+  <main id="内容区" class="内容区"></main>
+
+  <section class="日志区">
+    <div class="日志头">日志 <button id="清日志" class="小按钮">清空</button></div>
+    <div id="日志列表" class="日志列表"></div>
+  </section>
+</div>
+
+<!-- ===================== 通用弹窗 ===================== -->
+<div id="弹窗层" class="弹窗层 隐藏">
+  <div class="弹窗" id="弹窗">
+    <div class="弹窗头">
+      <span id="弹窗标题">标题</span>
+      <button id="弹窗关闭" class="小按钮">×</button>
+    </div>
+    <div class="弹窗体" id="弹窗体"></div>
+    <div class="弹窗脚" id="弹窗脚"></div>
+  </div>
+</div>
+
+<!-- ===================== 调试面板 ===================== -->
+<div id="调试面板" class="调试面板 隐藏">
+  <div class="调试头">调试面板 <span class="小字">F9 开关</span>
+    <button id="调试关闭" class="小按钮">×</button>
+  </div>
+  <div class="调试体">
+    <div class="调试行"><label>灵石</label><input id="调试灵石" type="number" value="1000"><button class="小按钮" data-调试="加灵石">加</button></div>
+    <div class="调试行"><label>贡献点</label><input id="调试贡献" type="number" value="100"><button class="小按钮" data-调试="加贡献">加</button></div>
+    <div class="调试行"><label>战力</label><button class="小按钮" data-调试="升阶">升 1 阶</button><button class="小按钮" data-调试="升九阶">升 9 阶</button></div>
+    <div class="调试行"><label>气血</label><button class="小按钮" data-调试="回满">回满</button><button class="小按钮" data-调试="加道行">道行 +9999</button></div>
+    <div class="调试行"><label>突破</label><button class="小按钮" data-调试="直接突破">直接突破（必成）</button></div>
+    <div class="调试行"><label>事件</label>
+      <select id="调试事件卡"></select>
+      <button class="小按钮" data-调试="触发事件">触发</button>
+    </div>
+    <div class="调试行"><label>战斗</label>
+      <select id="调试敌人"></select>
+      <button class="小按钮" data-调试="打木桩">打这场</button>
+    </div>
+    <div class="调试行"><label>存档</label><button class="小按钮 危险" data-调试="清空存档">清空存档</button></div>
+    <div id="调试输出" class="调试输出 小字"></div>
+  </div>
+</div>
+<button id="调试开关" class="调试开关" title="调试面板 (F9)">调试</button>
+
+<script src="js/data/配置.js"></script>
+<script src="js/data/境界.js"></script>
+<script src="js/data/体质.js"></script>
+<script src="js/data/地图.js"></script>
+<script src="js/data/功法.js"></script>
+<script src="js/data/装备.js"></script>
+<script src="js/data/丹药.js"></script>
+<script src="js/data/敌人.js"></script>
+<script src="js/data/事件卡.js"></script>
+<script src="js/data/人物.js"></script>
+<script src="js/data/秘境.js"></script>
+<script src="js/core/数据装配.js"></script>
+<script src="js/core/数值.js"></script>
+<script src="js/core/角色.js"></script>
+<script src="js/core/存档.js"></script>
+<script src="js/core/战斗.js"></script>
+<script src="js/core/事件.js"></script>
+<script src="js/core/主控.js"></script>
+<script src="js/core/秘境.js"></script>
+<script src="js/ui/界面.js"></script>
+<script src="js/ui/调试面板.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
