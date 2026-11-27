@@ -188,8 +188,7 @@ select { max-width: 100%; }
 /* v1.2.1：禁用态要一眼可辨（降透明度 + 去高光 + 灰底灰字），不能再“看着像能点” */
 .按钮:disabled,
 .小按钮:disabled,
-.属性钮:disabled,
-.页签钮:disabled {
+.属性钮:disabled {
   opacity: 1;
   background: var(--底3) !important;
   color: #6b7482 !important;
@@ -307,11 +306,24 @@ select { max-width: 100%; }
   margin: 12px 0;
 }
 .状态主 { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
+/* v1.4.2：每条左侧加固定宽度标签（约 56px、右对齐），告诉玩家红/蓝/黄/绿分别是什么。
+ * 标签与条同一行（flex），不换行；条自身 flex:1 不会被压窄。 */
+.条行 { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.条名 {
+  flex: 0 0 56px; min-width: 48px; text-align: right;
+  font-size: 11.5px; line-height: 1; letter-spacing: .5px;
+  color: var(--字弱);
+}
+.条名.名气血 { color: #d88074; }
+.条名.名蓝量 { color: #9cc4de; }
+.条名.名道行 { color: #d8c07a; }
+.条名.名元气 { color: #8ecfa4; }
 .条 {
+  flex: 1 1 auto; min-width: 0;
   position: relative;
   background: var(--底3);
   border-radius: 5px;
-  height: 20px;
+  height: 22px;              /* v1.4.2：至少 22px，保证条内文字不挤 */
   overflow: hidden;
 }
 .条填 { height: 100%; width: 0; transition: width 0.25s; }
@@ -320,10 +332,15 @@ select { max-width: 100%; }
 .道行条 .条填 { background: linear-gradient(90deg, #6a5a2a, var(--金)); }
 .元气条 .条填 { background: linear-gradient(90deg, #2f5a3f, var(--绿)); }
 .条字 {
+  /* v1.4.2：数值绝对定位在条内部、垂直水平居中（不是条外的兄弟节点） */
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 12px; color: #eef2f7; text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+  line-height: 1;
 }
+/* 道行那行文字最长（带百分比），字号小 1px */
+.道行条 .条字 { font-size: 11px; }
 
 .状态格 {
   display: grid;
@@ -345,30 +362,6 @@ select { max-width: 100%; }
   margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--线);
   font-size: 13px; color: var(--字弱);
 }
-
-/* ---------------- 页签（v1.1）----------------
- * 需求②：底部固定，390px 下允许横向滑动（不再挤成两行），每个页签都可点。
- * 为什么改回横滚：固定底栏高度是 48px，换成两行会把内容区挤成一条缝；
- * 横滚 + 隐藏滚动条 + 右边缘渐隐，视觉上就是“还有更多”。
- */
-.页签 {
-  display: flex; gap: 4px; flex-wrap: nowrap;
-  overflow-x: auto; overflow-y: hidden;
-  border-top: 1px solid var(--线);
-  background: var(--底);
-  padding: 0 max(8px, env(safe-area-inset-left));
-  min-height: 48px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.页签::-webkit-scrollbar { display: none; }
-.页签钮 {
-  background: none; border: none; border-bottom: 2px solid transparent;
-  color: var(--字弱); padding: 12px 14px; font-size: 14px;
-  cursor: pointer; white-space: nowrap; font-family: inherit;
-  flex: 0 0 auto;
-}
-.页签钮.选中 { color: var(--主); border-bottom-color: var(--主); background: var(--底2); }
 
 /* ---------------- 奇遇（隐藏事件）弹窗样式（v1.4 C3） ---------------- */
 .弹窗.奇遇 {
@@ -406,21 +399,27 @@ select { max-width: 100%; }
   height: 100dvh; max-height: 100dvh;
   padding: 0; overflow: hidden;
 }
+/* 顶部块：只有顶栏（+ 非修炼页的页头），永远不滚 */
 .顶部块 { flex: 0 0 auto; padding: 0 10px; }
 .顶部块 .顶栏 { padding: 6px 2px; }
-.顶部块 .状态区 { margin: 6px 0; padding: 8px 10px; }
-.行动区 {
-  flex: 0 0 auto; padding: 8px 10px 6px;
-  border-top: 1px solid var(--线); background: var(--底);
-}
-.内容区 {
+
+/* v1.4.2：整页唯一滚动容器 —— 状态条 / 历法 / 地点 / 日志 / 行动区 / 本页内容 一起上下滑 */
+.滚动区 {
   flex: 1 1 auto; min-height: 0;
   overflow-y: auto; overflow-x: hidden;
-  /* v1.4.1：底部留出「页签高 + 8px」，否则内容最后一行（背包的「饰物」）会被页签遮住 */
-  padding: 10px 10px calc(48px + 8px);
   -webkit-overflow-scrolling: touch;
+  padding: 8px 10px 8px;
 }
-/* 每个页签一个独立容器，非当前页 display:none —— 不堆在一个块里 */
+.滚动区 .状态区 { margin: 6px 0 8px; }
+
+.行动区 {
+  flex: 0 0 auto; padding: 8px 0 6px;
+  border-top: 1px solid var(--线); background: var(--底);
+}
+/* 内容区：不再自己滚，交给 .滚动区；min-height 让短内容页也能占满一屏 */
+.内容区 { flex: 1 0 auto; min-height: 60vh; padding: 0; overflow: visible; }
+.content-占位 { display: none; }
+/* 每个页面一个独立容器，非当前页 display:none */
 .内容区 .页 { display: none; }
 .内容区 .页.当前 { display: block; }
 
@@ -470,21 +469,20 @@ select { max-width: 100%; }
 .内容区 .状态格 { margin: 10px 0 0; }
 
 /* ---------------- 日志（v1.1：上移，固定在状态条之下） ---------------- */
-.顶部块 .日志区 {
-  margin: 0 0 6px;
+.日志区 {
+  margin: 0 0 8px;
   background: var(--底2);
   border: 1px solid var(--线);
   border-radius: 8px;
   padding: 6px 10px 8px;
-  height: 30vh; min-height: 96px; max-height: 34vh;
-  display: flex; flex-direction: column;
 }
 .日志头 {
   display: flex; justify-content: space-between; align-items: center;
   font-size: 12px; color: var(--字弱); margin-bottom: 4px; flex: 0 0 auto;
 }
 .日志列表 {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  /* v1.4.2：取消内部滚动——有几条就多高，跟着整页滚 */
+  overflow: visible;
   font-size: 12.5px; line-height: 1.7; color: var(--字弱);
 }
 .日志列表 div { padding: 1px 0; border-bottom: 1px dotted rgba(255,255,255,0.04); }
@@ -606,12 +604,15 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
 .调试行 input { width: 74px; }
 .调试输出 { margin-top: 8px; color: var(--绿); white-space: pre-wrap; max-height: 120px; overflow-y: auto; }
 .调试开关 {
-  /* v1.1：底部多了一条固定页签栏（~48px），FAB 抬到它上面，不然会遮住「秘境/炼丹」 */
-  position: fixed; right: 10px; bottom: 58px;
+  /* v1.4.2：默认半透明，避免压住正文；悬停/按下才变实。
+     默认由 配置.调试面板.显示 控制是否渲染（正式包不显示）。 */
+  position: fixed; right: 10px; bottom: 16px;
   background: #222833; border: 1px solid #3d4a5c; color: var(--字弱);
   border-radius: 50%; width: 34px; height: 34px; font-size: 11px;
   cursor: pointer; z-index: 59; font-family: inherit;
+  opacity: .35; transition: opacity .2s ease;
 }
+.调试开关:hover, .调试开关:active, .调试开关:focus { opacity: 1; }
 
 /* ---------------- 窄屏单列 ---------------- */
 @media (max-width: 560px) {
@@ -626,14 +627,18 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
      日志 30vh + 5 个按钮两列时内容区只剩 32px。这里把日志与按钮各收一收，
      实测 390×844 下内容区从 32px 回到 220px 上下。 */
   .状态主 { gap: 4px; margin-bottom: 6px; }
-  .条 { height: 16px; font-size: 11px; }
+  .条 { height: 22px; font-size: 11px; }
   .顶部块 .状态区 { padding: 6px 8px; }
   .时间行 { padding-top: 2px; }
   .位置行 { margin-top: 2px; padding-top: 2px; font-size: 12px; }
   .状态格 { grid-template-columns: repeat(2, 1fr); }
   .战斗双方 { grid-template-columns: 1fr; }
-  .顶栏 { font-size: 12px; padding: 4px 2px; }
+  .顶栏 { font-size: 12px; padding: 4px 2px; gap: 6px; }
   .头名 { font-size: 15px; }
+  /* v1.4.2：窄屏顶栏收起「弟子等级」，保证顶栏只占一行，
+     否则顶部吃掉的高度会让单滚动区的可视高度不到 740px */
+  .头弟子 { display: none; }
+  .顶栏左, .顶栏右 { gap: 6px; }
   .菜单按钮 { width: 44px; height: 44px; font-size: 18px; }
   .页头 { height: 42px; padding: 0 8px; }
   .页头名 { font-size: 14px; }
@@ -642,7 +647,6 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
   .修为操作 .按钮 { flex: 1 1 calc(33.33% - 4px); padding: 7px 3px; font-size: 12.5px; }
   .按钮副 { font-size: 9px; line-height: 1.2; }
   .行动提示 { min-height: 14px; font-size: 11.5px; margin-top: 2px; }
-  .页签钮 { padding: 11px 10px; font-size: 13px; }
   .历法 { font-size: 12px; }
   .弹窗 { max-height: 92vh; }
   .弹窗体 { padding: 10px; }

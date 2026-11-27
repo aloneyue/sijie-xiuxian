@@ -49,14 +49,18 @@
     }
 
     /* 数值显示：万 / 亿 */
+    /* 数值显示：一律取整（v1.4.2）
+     * 为什么：之前 <10 会保留 2 位小数（气血 9.73 / 9.73），
+     * 一个修仙页面上出现两位小数很跳，且各处的精度口径不一致。
+     * 现在统一：<1万 → 整数；≥1万 → 万；≥1亿 → 亿（内部数值不变，只是显示）。
+     * 需要小数的（速度/百分比）走 格式小数 / 百分比显示。
+     */
     function 格式数值(n) {
         if (n === null || n === undefined || isNaN(n)) return '0';
         const 绝对值 = Math.abs(n);
         if (绝对值 >= 1e8) return (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + '亿';
         if (绝对值 >= 1e4) return (n / 1e4).toFixed(2).replace(/\.?0+$/, '') + '万';
-        if (绝对值 >= 100) return Math.round(n).toString();
-        if (绝对值 >= 10) return (Math.round(n * 10) / 10).toString();
-        return (Math.round(n * 100) / 100).toString();
+        return Math.round(n).toString();
     }
 
     /* 一位小数（速度、防御% 用） */

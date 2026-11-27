@@ -65,12 +65,14 @@
 
 <!-- ===================== 主界面 ===================== -->
 <div id="主界面" class="屏幕 隐藏">
-  <!-- 顶部固定块：状态条 + 日志 -->
+  <!-- v1.4.2：固定不滚的顶层（☰ + 道号/境界/弟子 + 年龄·灵石·贡献·存档 + 非修炼页的细窄页头） -->
   <div class="顶部块">
     <header class="顶栏">
       <div class="顶栏左">
-        <!-- v1.4：左上角 ☰ 抽屉导航（44×44 热区） -->
+        <!-- 导航唯一入口：左上角 ☰（v1.4.2 删掉底部页签） -->
         <button id="菜单按钮" class="菜单按钮" aria-label="导航菜单" title="导航菜单 (☰)">☰</button>
+        <!-- 当前页名：修炼页显示在顶栏，其他页显示在页头左边 -->
+        <span id="头页名" class="头页名">修炼</span>
         <span id="头名" class="头名">无名</span>
         <span id="头境界" class="头境界">练气一层</span>
         <span id="头弟子" class="头弟子">记名弟子</span>
@@ -83,30 +85,45 @@
       </div>
     </header>
 
-    <!-- v1.4：非修练页的细窄页头（高 ≤ 56px）：代替状态块，页名 + 灵石·贡献 -->
+    <!-- 非修炼页的细窄页头：只留页名（v1.4.2 去掉重复的灵石·贡献） -->
     <div id="页头" class="页头 隐藏">
       <span id="页头名" class="页头名">背包</span>
-      <span class="页头财"><span id="页头灵石">100 下品</span><i>·</i><span id="页头贡献">0 贡献</span></span>
     </div>
+  </div>
 
-    <!-- v1.4：整块状态条只属于「修练」页，其他页隐藏（#状态条） -->
+  <!-- v1.4.2：整页唯一滚动容器（状态条 + 历法/地点 + 日志 + 行动区 + 本页内容 一起上下滑） -->
+  <div class="滚动区" id="滚动区">
+
+    <!-- 整块状态条只属于「修炼」页 -->
     <section class="状态区" id="状态条">
       <div class="状态主">
-        <div class="条 气血条">
-          <div class="条填" id="气血填"></div>
-          <span class="条字" id="气血字">0 / 0</span>
+        <div class="条行">
+          <span class="条名 名气血">气血</span>
+          <div class="条 气血条">
+            <div class="条填" id="气血填"></div>
+            <span class="条字" id="气血字">0 / 0</span>
+          </div>
         </div>
-        <div class="条 蓝量条">
-          <div class="条填" id="蓝量填"></div>
-          <span class="条字" id="蓝量字">0 / 0</span>
+        <div class="条行">
+          <span class="条名 名蓝量">蓝量</span>
+          <div class="条 蓝量条">
+            <div class="条填" id="蓝量填"></div>
+            <span class="条字" id="蓝量字">0 / 0</span>
+          </div>
         </div>
-        <div class="条 道行条">
-          <div class="条填" id="道行填"></div>
-          <span class="条字" id="道行字">0 / 0</span>
+        <div class="条行">
+          <span class="条名 名道行">道行</span>
+          <div class="条 道行条">
+            <div class="条填" id="道行填"></div>
+            <span class="条字" id="道行字">0 / 0</span>
+          </div>
         </div>
-        <div class="条 元气条">
-          <div class="条填" id="元气填"></div>
-          <span class="条字" id="元气字">0 / 0</span>
+        <div class="条行">
+          <span class="条名 名元气">元气</span>
+          <div class="条 元气条">
+            <div class="条填" id="元气填"></div>
+            <span class="条字" id="元气字">0 / 0</span>
+          </div>
         </div>
       </div>
       <div class="时间行">
@@ -119,49 +136,38 @@
       </div>
     </section>
 
-    <!-- 日志：v1.4.1 起只在「修练」页渲染（其他页一个字不得出现修练相关元素） -->
+    <!-- 日志：只在修炼页；v1.4.2 取消内部滚动，有几条就多高，跟着整页滚 -->
     <section class="日志区" id="日志块">
       <div class="日志头">日志 <button id="清日志" class="小按钮">清空</button></div>
       <div id="日志列表" class="日志列表"></div>
     </section>
-  </div>
 
-  <!-- 行动按钮：v1.4.1 起只在「修练」页渲染 -->
-  <div class="行动区" id="行动块">
-    <div class="进度槽"><div id="行动进度" class="进度填"></div></div>
-    <div class="修为操作">
-      <button class="按钮 主按钮" data-操作="打坐">打坐</button>
-      <button class="按钮" data-操作="闭关">闭关</button>
-      <button class="按钮" data-操作="休息">休息</button>
-      <button class="按钮" data-操作="突破">突破</button>
-      <button class="按钮" data-操作="事件">触发事件</button>
+    <!-- 行动按钮：只在修炼页 -->
+    <div class="行动区" id="行动块">
+      <div class="进度槽"><div id="行动进度" class="进度填"></div></div>
+      <div class="修为操作">
+        <button class="按钮 主按钮" data-操作="打坐">打坐</button>
+        <button class="按钮" data-操作="闭关">闭关</button>
+        <button class="按钮" data-操作="休息">休息</button>
+        <button class="按钮" data-操作="突破">突破</button>
+        <button class="按钮" data-操作="事件">触发事件</button>
+      </div>
+      <div id="行动提示" class="行动提示 小字"></div>
     </div>
-    <div id="行动提示" class="行动提示 小字"></div>
+
+    <!-- 内容区：八个页面各一个容器，只显示当前页 -->
+    <main id="内容区" class="内容区">
+      <div id="页-修炼" class="页"></div>
+      <div id="页-地图" class="页"></div>
+      <div id="页-背包" class="页"></div>
+      <div id="页-坊市" class="页"></div>
+      <div id="页-执事堂" class="页"></div>
+      <div id="页-委托" class="页"></div>
+      <div id="页-秘境" class="页"></div>
+      <div id="页-炼丹" class="页"></div>
+    </main>
   </div>
-
-  <!-- 内容区：八个页签各自一个容器，只显示当前页（v1.1 需求②） -->
-  <main id="内容区" class="内容区">
-    <div id="页-修炼" class="页"></div>
-    <div id="页-地图" class="页"></div>
-    <div id="页-背包" class="页"></div>
-    <div id="页-坊市" class="页"></div>
-    <div id="页-执事堂" class="页"></div>
-    <div id="页-委托" class="页"></div>
-    <div id="页-秘境" class="页"></div>
-    <div id="页-炼丹" class="页"></div>
-  </main>
-
-  <!-- 底部固定页签 -->
-  <nav class="页签" id="页签">
-    <button class="页签钮 选中" data-页="修炼">修炼</button>
-    <button class="页签钮" data-页="地图">地图</button>
-    <button class="页签钮" data-页="背包">背包</button>
-    <button class="页签钮" data-页="坊市">坊市</button>
-    <button class="页签钮" data-页="执事堂">执事堂</button>
-    <button class="页签钮" data-页="委托">委托</button>
-    <button class="页签钮" data-页="秘境">秘境</button>
-    <button class="页签钮" data-页="炼丹">炼丹</button>
-  </nav>
+</div>
 </div>
 
 <!-- ===================== 提示条（toast） ===================== -->
