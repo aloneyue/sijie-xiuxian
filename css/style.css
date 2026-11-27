@@ -176,12 +176,29 @@ select { max-width: 100%; }
   display: flex; align-items: baseline; gap: 8px;
   margin: 12px 0 2px; min-height: 34px;
 }
-.资质值 { font-size: 26px; font-weight: 600; color: var(--金); }
+.资质值 { font-size: 26px; font-weight: 600; color: var(--金); line-height: 1.1; }
+/* v1.2.1：未掷时用灰字“未定”，避免 26px 的「—」被渲染成一根金色短线 */
+.资质值.未定 { font-size: 15px; font-weight: 400; color: var(--字弱); letter-spacing: 1px; }
 .资质品阶 { font-size: 13px; color: var(--字弱); }
 
 .步按钮 { display: flex; gap: 8px; margin-top: 14px; }
 .步按钮 .按钮 { flex: 1 1 0; }
 .开局脚 { margin-top: 10px; text-align: right; }
+
+/* v1.2.1：禁用态要一眼可辨（降透明度 + 去高光 + 灰底灰字），不能再“看着像能点” */
+.按钮:disabled,
+.小按钮:disabled,
+.属性钮:disabled,
+.页签钮:disabled {
+  opacity: 1;
+  background: var(--底3) !important;
+  color: #6b7482 !important;
+  border-color: #2a3140 !important;
+  box-shadow: none !important;
+  filter: grayscale(0.6);
+  cursor: not-allowed;
+}
+.按钮:disabled .按钮副 { color: #5f6774 !important; }
 
 /* ---------------- 顶栏 ---------------- */
 .顶栏 {

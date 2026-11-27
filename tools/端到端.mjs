@@ -319,10 +319,12 @@ async function 弹窗状态() {
         }))()`);
         步骤('选 3 种后', JSON.stringify(三选));
         if (!/已选 3 种/.test(三选.提示)) 记录.文本问题.push('选 3 种后提示不对：' + 三选.提示);
-        if (!/×67%/.test(三选.提示)) 记录.文本问题.push('选 3 种后效率不是 67%（1−0.11×3）：' + 三选.提示);
+        if (!/×78%/.test(三选.提示)) 记录.文本问题.push('选 3 种后效率不是 78%（1−0.11×(3−1)）：' + 三选.提示);
+        if (!/每多选一种 −11%/.test(三选.提示)) 记录.文本问题.push('属性提示文案应为「每多选一种 −11%」：' + 三选.提示);
         if (三选.选中数 !== 3) 记录.文本问题.push('选中态数量不对：' + 三选.选中数);
         if (三选.下一步禁用) 记录.文本问题.push('选了属性后「下一步」仍禁用');
-        await 截图('02_开局_选属性_3种67%');
+        await 后图('开局2_属性_选3种78');
+        await 截图('02_开局_选属性_3种78%');
         await 点选('#步2下一步', '第 2 步「下一步」');
         await 小睡(200);
 
@@ -346,6 +348,12 @@ async function 弹窗状态() {
         if (步3.掷禁用 || 步3.随禁用) 记录.文本问题.push('资质按钮初始就被禁用了');
         if (!步3.开禁用) 记录.文本问题.push('未定资质时「开始修行」竟然可点');
         if (!步3.不需滚) 记录.文本问题.push('第 3 步需要滚动');
+        // v1.2.1：未掷时是灰字「未定」，不是 26px 金色「—」
+        const 未掷 = await 求值(`(()=>{const e=document.getElementById('资质结果'); const s=getComputedStyle(e); return {文本:e.textContent, 字号:s.fontSize, 颜色:s.color, 未定类:e.classList.contains('未定')};})()`);
+        步骤('未掷时的资质显示', JSON.stringify(未掷));
+        if (未掷.文本 !== '未定' || !未掷.未定类) 记录.文本问题.push('资质未掷时没显示灰字「未定」：' + JSON.stringify(未掷));
+        if (parseFloat(未掷.字号) > 18) 记录.文本问题.push('「未定」仍是大字号（' + 未掷.字号 + '），会显得像一根短线');
+        await 后图('开局3_资质_未掷');
         await 后图('开局3_资质');
 
         // 随机总资质：一次落定 30—99、按钮变「已随机：XX」、两个都禁用
@@ -357,6 +365,7 @@ async function 弹窗状态() {
             随文案: document.getElementById('随机资质').textContent,
             掷禁用: !!document.getElementById('掷资质').disabled,
             随禁用: !!document.getElementById('随机资质').disabled,
+            掷灰: getComputedStyle(document.getElementById('掷资质')).opacity,
             品阶: document.getElementById('资质品阶').textContent,
             说明: document.getElementById('资质说明').textContent,
             开禁用: !!document.getElementById('开局按钮').disabled
@@ -366,6 +375,12 @@ async function 弹窗状态() {
         if (随机后.随文案.indexOf('已随机：') < 0) 记录.文本问题.push('随机按钮没变成「已随机：XX」：' + 随机后.随文案);
         if (!随机后.掷禁用 || !随机后.随禁用) 记录.文本问题.push('用后两个资质按钮没同时禁用');
         if (随机后.开禁用) 记录.文本问题.push('有资质后「开始修行」仍禁用');
+        // v1.2.1：两行不得语义重复（“下品资质” + “下品资质”）；第二行应是效果描述
+        const 品名 = 随机后.品阶.replace('资质', '');
+        if (随机后.说明.indexOf(品名) >= 0 || 随机后.说明.indexOf('资质') >= 0) {
+            记录.文本问题.push('资质两行语义重复：' + 随机后.品阶 + '｜' + 随机后.说明);
+        }
+        if (!/修炼/.test(随机后.说明)) 记录.文本问题.push('资质第二行应是效果描述（含“修炼”）：' + 随机后.说明);
         // 不展示觉醒条件
         const 资质文案 = 随机后.品阶 + '｜' + 随机后.说明;
         ['混沌体', '觉醒概率', '资质>90', '资质 > 90'].forEach(function (w) {
