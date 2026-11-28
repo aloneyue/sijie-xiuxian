@@ -504,16 +504,29 @@ async function 弹窗状态() {
         if (滚动.自己滚[0] !== '滚动区') 记录.文本问题.push('唯一的滚动容器不是 #滚动区，而是 ' + 滚动.自己滚[0]);
         if (滚动.日志 && 滚动.日志.sh !== 滚动.日志.h) 记录.文本问题.push('日志块仍在内部滚动（scrollHeight ' + 滚动.日志.sh + ' ≠ clientHeight ' + 滚动.日志.h + '）');
 
-        // 新增日志后应滚到底
-        await 求值(`(()=>{ 四界.主控.日志('v1.4.2 自动滚到底测试'); 四界.界面.渲染(); return 1; })()`);
+        // 新增日志的滚动规则（v1.6.1）
+        // ① 原本贴在底部 → 跟着滚到底（玩家在看最新一条）
+        // ② 原本停在上面（例如正在看状态条）→ 位置不许动，否则打坐/休息完会被弹到底部
+        await 求值(`(()=>{ const 滚=document.getElementById('滚动区'); 滚.scrollTop = 滚.scrollHeight; return 1; })()`);
+        await 小睡(150);
+        await 求值(`(()=>{ 四界.主控.日志('v1.6.1 贴底跟随测试'); 四界.界面.渲染(); return 1; })()`);
         await 小睡(250);
         const 底部 = await 求值(`(()=>{
             const 滚 = document.getElementById('滚动区');
             return { top: Math.round(滚.scrollTop), h: Math.round(滚.clientHeight), sh: Math.round(滚.scrollHeight),
                      到底: 滚.scrollTop + 滚.clientHeight >= 滚.scrollHeight - 2 };
         })()`);
-        步骤('新增日志后滚动位', JSON.stringify(底部));
-        if (!底部.到底) 记录.文本问题.push('新增日志后没有滚到整页底部（' + 底部.top + '+' + 底部.h + ' vs ' + 底部.sh + '）');
+        步骤('贴底时新增日志的滚动位', JSON.stringify(底部));
+        if (!底部.到底) 记录.文本问题.push('原本贴在底部，新增日志后却没跟着滚到底（' + 底部.top + '+' + 底部.h + ' vs ' + 底部.sh + '）');
+
+        // 停在上面时新增日志：位置必须纹丝不动
+        await 求值(`(()=>{ document.getElementById('滚动区').scrollTop = 0; return 1; })()`);
+        await 小睡(150);
+        await 求值(`(()=>{ 四界.主控.日志('v1.6.1 不跟随测试'); 四界.界面.渲染(); return 1; })()`);
+        await 小睡(250);
+        const 没跳 = await 求值(`(()=>{ const 滚=document.getElementById('滚动区'); return Math.round(滚.scrollTop); })()`);
+        步骤('停在顶部时新增日志的滚动位', String(没跳));
+        if (没跳 > 2) 记录.文本问题.push('原本停在顶部，新增日志后页面被弹走了（scrollTop=' + 没跳 + '）');
 
         // 在日志区向上滚：应该是整页滚，日志自身 scrollTop 恒为 0
         const 滚动行为 = await 求值(`(()=>{
