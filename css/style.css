@@ -475,16 +475,24 @@ select { max-width: 100%; }
   border: 1px solid var(--线);
   border-radius: 8px;
   padding: 6px 10px 8px;
+  /* v1.6.2：块本身不随日志条数长高（真正的滚动交给 .日志列表 的 max-height） */
+  flex: 0 0 auto;
 }
 .日志头 {
   display: flex; justify-content: space-between; align-items: center;
   font-size: 12px; color: var(--字弱); margin-bottom: 4px; flex: 0 0 auto;
 }
 .日志列表 {
-  /* v1.4.2：取消内部滚动——有几条就多高，跟着整页滚 */
-  overflow: visible;
+  /* v1.6.2：日志回到「框里滚」——块高封顶，超了在框内滚，不把整页撑长（用户要的就是玄衡界那种日志框） */
+  overflow-y: auto;
+  max-height: 220px;
+  overscroll-behavior: contain;          /* 框内滚到底不带动整页 */
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
   font-size: 12.5px; line-height: 1.7; color: var(--字弱);
 }
+.日志列表::-webkit-scrollbar { width: 6px; }
+.日志列表::-webkit-scrollbar-thumb { background: var(--线); border-radius: 3px; }
 .日志列表 div { padding: 1px 0; border-bottom: 1px dotted rgba(255,255,255,0.04); }
 /* 最新的一条在最后，高亮它 */
 .日志列表 div:last-child { color: var(--字); }
@@ -726,6 +734,8 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
   .页头 { height: 42px; padding: 0 8px; }
   .页头名 { font-size: 14px; }
   .顶栏右 { gap: 6px; }
+  /* v1.6.2：窄屏日志框 22vh（约 186px），最少 96px，超了框内滚 */
+  .日志列表 { max-height: 22vh; min-height: 96px; }
   .修为操作 { gap: 5px; }
   .修为操作 .按钮 { flex: 1 1 calc(33.33% - 4px); padding: 7px 3px; font-size: 12.5px; }
   .按钮副 { font-size: 9px; line-height: 1.2; }

@@ -482,7 +482,7 @@ async function 弹窗状态() {
             if (!(间距 >= -1 && 间距 <= 16)) 记录.横向溢出.push(名 + '页内容底部与屏幕底间距 ' + 间距 + 'px（要求 ≤16）');
         }
 
-        /* ---------- 4) 修炼页：唯一滚动容器 / 日志无内部滚动 / 新增日志自动到底 ---------- */
+        /* ---------- 4) 修炼页：两个滚动容器（整页 + 日志框）/ 日志框内滚 / 贴底跟随 ---------- */
         await 切页('修炼');
         const 滚动 = await 求值(`(()=>{
             const 主 = document.getElementById('主界面');
@@ -493,55 +493,101 @@ async function 弹窗状态() {
             });
             const 滚 = document.getElementById('滚动区');
             const 日 = document.getElementById('日志列表');
+            const 样 = 日 ? getComputedStyle(日) : null;
             return {
                 自己滚: 自己滚,
                 滚区: 滚 ? { h: Math.round(滚.clientHeight), sh: Math.round(滚.scrollHeight), top: Math.round(滚.scrollTop) } : null,
-                日志: 日 ? { h: Math.round(日.clientHeight), sh: Math.round(日.scrollHeight), top: Math.round(日.scrollTop) } : null
+                日志: 日 ? { h: Math.round(日.clientHeight), sh: Math.round(日.scrollHeight), top: Math.round(日.scrollTop) } : null,
+                日志样式: 样 ? { overflowY: 样.overflowY, maxHeight: 样.maxHeight,
+                                 overscroll: 样.overscrollBehaviorY || 样.overscrollBehavior || '' } : null,
+                日志条数: document.querySelectorAll('#日志列表 div').length
             };
         })()`);
         步骤('修炼页滚动容器', JSON.stringify(滚动));
-        if (滚动.自己滚.length !== 1) 记录.文本问题.push('修炼页里 overflow-y 滚动元素有 ' + 滚动.自己滚.length + ' 个（应恰好 1 个）：' + 滚动.自己滚.join('/'));
-        if (滚动.自己滚[0] !== '滚动区') 记录.文本问题.push('唯一的滚动容器不是 #滚动区，而是 ' + 滚动.自己滚[0]);
-        if (滚动.日志 && 滚动.日志.sh !== 滚动.日志.h) 记录.文本问题.push('日志块仍在内部滚动（scrollHeight ' + 滚动.日志.sh + ' ≠ clientHeight ' + 滚动.日志.h + '）');
+        /* v1.6.2：日志回到框里滚 → 修炼页应恰好两个 overflow-y 容器 */
+        if (滚动.自己滚.length !== 2) {
+            记录.文本问题.push('修炼页里 overflow-y 滚动元素有 ' + 滚动.自己滚.length + ' 个（应恰好 2 个：滚动区 + 日志列表）：' + 滚动.自己滚.join('/'));
+        }
+        if (滚动.自己滚.indexOf('滚动区') < 0) 记录.文本问题.push('修炼页里没有 #滚动区 这个滚动容器');
+        if (滚动.自己滚.indexOf('日志列表') < 0) 记录.文本问题.push('日志列表没有恢复成自己的滚动容器');
+        if (滚动.日志样式 && 滚动.日志样式.overflowY !== 'auto') {
+            记录.文本问题.push('日志列表 overflow-y 不是 auto：' + 滚动.日志样式.overflowY);
+        }
+        if (滚动.日志样式 && !(parseFloat(滚动.日志样式.maxHeight) > 0)) {
+            记录.文本问题.push('日志列表没有 max-height（会把整页撑长）：' + 滚动.日志样式.maxHeight);
+        }
+        if (滚动.日志 && 滚动.日志.sh < 滚动.日志.h) {
+            记录.文本问题.push('日志框 scrollHeight 小于 clientHeight（' + 滚动.日志.sh + ' < ' + 滚动.日志.h + '）');
+        }
 
-        // 新增日志的滚动规则（v1.6.1）
-        // ① 原本贴在底部 → 跟着滚到底（玩家在看最新一条）
-        // ② 原本停在上面（例如正在看状态条）→ 位置不许动，否则打坐/休息完会被弹到底部
-        await 求值(`(()=>{ const 滚=document.getElementById('滚动区'); 滚.scrollTop = 滚.scrollHeight; return 1; })()`);
-        await 小睡(150);
-        await 求值(`(()=>{ 四界.主控.日志('v1.6.1 贴底跟随测试'); 四界.界面.渲染(); return 1; })()`);
-        await 小睡(250);
-        const 底部 = await 求值(`(()=>{
+        /* 日志条数 5 → 40：#滚动区 的 scrollHeight 不许被日志线性撑长（增幅 ≤ max-height + 20） */
+        const 增长 = await 求值(`(()=>{
+            const S = 四界, r = S.主控.取();
+            r.日志 = [];
+            for (let i = 0; i < 5; i++) r.日志.push('压测日志 ' + i);
+            S.界面.渲染();
             const 滚 = document.getElementById('滚动区');
-            return { top: Math.round(滚.scrollTop), h: Math.round(滚.clientHeight), sh: Math.round(滚.scrollHeight),
-                     到底: 滚.scrollTop + 滚.clientHeight >= 滚.scrollHeight - 2 };
+            const 日 = document.getElementById('日志列表');
+            const 前 = { 区: Math.round(滚.scrollHeight), 日: Math.round(日.clientHeight), 日志: Math.round(日.scrollHeight) };
+            for (let i = 0; i < 35; i++) r.日志.push('压测日志 补 ' + i);
+            S.界面.渲染();
+            const 后 = { 区: Math.round(滚.scrollHeight), 日: Math.round(日.clientHeight), 日志: Math.round(日.scrollHeight) };
+            const 上限 = parseFloat(getComputedStyle(日).maxHeight) || 0;
+            return { 前: 前, 后: 后, 上限: Math.round(上限), 增幅: 后.区 - 前.区,
+                     日增幅: 后.日 - 前.日, 日志能在框里滚: 后.日志 > 后.日 + 2,
+                     条数: document.querySelectorAll('#日志列表 div').length };
         })()`);
-        步骤('贴底时新增日志的滚动位', JSON.stringify(底部));
-        if (!底部.到底) 记录.文本问题.push('原本贴在底部，新增日志后却没跟着滚到底（' + 底部.top + '+' + 底部.h + ' vs ' + 底部.sh + '）');
+        步骤('日志 5 条 → 40 条', JSON.stringify(增长));
+        if (增长.增幅 > 增长.上限 + 20) {
+            记录.文本问题.push('日志条数涨了整页也被撑长了：+ ' + 增长.增幅 + 'px（日志框上限 ' + 增长.上限 + 'px）');
+        }
+        if (!增长.日志能在框里滚) 记录.文本问题.push('40 条日志时日志框滚不动（scrollHeight ' + 增长.后.日志 + ' / 高 ' + 增长.后.日 + '）');
+        if (增长.条数 > 60) 记录.文本问题.push('日志显示超过 60 条：' + 增长.条数);
 
-        // 停在上面时新增日志：位置必须纹丝不动
-        await 求值(`(()=>{ document.getElementById('滚动区').scrollTop = 0; return 1; })()`);
-        await 小睡(150);
-        await 求值(`(()=>{ 四界.主控.日志('v1.6.1 不跟随测试'); 四界.界面.渲染(); return 1; })()`);
-        await 小睡(250);
-        const 没跳 = await 求值(`(()=>{ const 滚=document.getElementById('滚动区'); return Math.round(滚.scrollTop); })()`);
-        步骤('停在顶部时新增日志的滚动位', String(没跳));
-        if (没跳 > 2) 记录.文本问题.push('原本停在顶部，新增日志后页面被弹走了（scrollTop=' + 没跳 + '）');
+        // 自动滚动规则（v1.6.2：跟随的是日志框，不是整页）
+        // ① 原本贴在框底 → 新日志把框滚到底，整页不动
+        const 贴底 = await 求值(`(()=>{
+            const 日 = document.getElementById('日志列表');
+            const 滚 = document.getElementById('滚动区');
+            const 区前 = 滚.scrollTop;
+            日.scrollTop = 日.scrollHeight;
+            四界.主控.日志('v1.6.2 贴底跟随测试');
+            四界.界面.渲染();
+            return { 日前: Math.round(日.scrollTop), 日后: Math.round(日.scrollTop),
+                     框到底: 日.scrollTop + 日.clientHeight >= 日.scrollHeight - 2,
+                     区前: Math.round(区前), 区后: Math.round(滚.scrollTop) };
+        })()`);
+        步骤('贴在日志框底部时新增日志', JSON.stringify(贴底));
+        if (!贴底.框到底) 记录.文本问题.push('原本贴在日志框底部，新增日志后框内没到底');
+        if (贴底.区前 !== 贴底.区后) 记录.文本问题.push('新增日志把整页滚走了：' + 贴底.区前 + ' → ' + 贴底.区后);
 
-        // 在日志区向上滚：应该是整页滚，日志自身 scrollTop 恒为 0
+        // ② 停在框上部 → 框不动、整页也不动
+        const 不跳 = await 求值(`(()=>{
+            const 日 = document.getElementById('日志列表');
+            const 滚 = document.getElementById('滚动区');
+            日.scrollTop = 0;
+            滚.scrollTop = 120;
+            四界.主控.日志('v1.6.2 不跟随测试');
+            四界.界面.渲染();
+            return { 框内: Math.round(日.scrollTop), 区: Math.round(滚.scrollTop) };
+        })()`);
+        步骤('停在日志框上部时新增日志', JSON.stringify(不跳));
+        if (不跳.框内 > 2) 记录.文本问题.push('原本停在框上部，新增日志后框内被弹到底：' + 不跳.框内);
+        if (不跳.区 !== 120) 记录.文本问题.push('原本整页停在 120，新增日志后整页动了：' + 不跳.区);
+
+        // ③ 在日志框里上划：框内自己滚，整页纹丝不动
         const 滚动行为 = await 求值(`(()=>{
             const 日 = document.getElementById('日志列表');
             const 滚 = document.getElementById('滚动区');
-            const r = 日.getBoundingClientRect();
-            const x = r.left + r.width / 2, y = r.top + Math.min(40, r.height / 2);
-            滚.scrollTop = 滚.scrollHeight;            // 先到底
-            const 前 = 滚.scrollTop;
-            滚.scrollTop = 前 - 60;                    // 模拟“在日志区往上划”
-            return { 前: Math.round(前), 后: Math.round(滚.scrollTop), 日志top: Math.round(日.scrollTop), x: Math.round(x), y: Math.round(y) };
+            滚.scrollTop = 200;
+            日.scrollTop = 日.scrollHeight;
+            const 区前 = Math.round(滚.scrollTop), 日前 = Math.round(日.scrollTop);
+            日.scrollTop = Math.max(0, 日前 - 40);
+            return { 区前: 区前, 区后: Math.round(滚.scrollTop), 日前: 日前, 日后: Math.round(日.scrollTop) };
         })()`);
-        步骤('滚动手感（模拟上划）', JSON.stringify(滚动行为));
-        if (!(滚动行为.后 < 滚动行为.前)) 记录.文本问题.push('整页没有跟着滚（' + 滚动行为.前 + ' → ' + 滚动行为.后 + '）');
-        if (滚动行为.日志top !== 0) 记录.文本问题.push('日志块自身 scrollTop 不为 0（' + 滚动行为.日志top + '）');
+        步骤('滚动手感（框内上划）', JSON.stringify(滚动行为));
+        if (!(滚动行为.日后 < 滚动行为.日前)) 记录.文本问题.push('日志框没有框内滚（' + 滚动行为.日前 + ' → ' + 滚动行为.日后 + '）');
+        if (滚动行为.区前 !== 滚动行为.区后) 记录.文本问题.push('框内滚动带动了整页：' + 滚动行为.区前 + ' → ' + 滚动行为.区后);
 
         /* ---------- 5) 状态条：四条带标签 + 数值在条内居中 ---------- */
         const 状态条检 = await 求值(`(()=>{
@@ -1365,6 +1411,34 @@ async function 弹窗状态() {
         if (!迁.迁) 记录.文本问题.push('旧单槽存档没有迁移');
         if (迁.旧键还在) 记录.文本问题.push('迁移后旧键没清理');
         if (迁.姓名 !== '老档甲') 记录.文本问题.push('迁移后槽① 道号不对：' + 迁.姓名);
+
+        /* ---- v1.6.2：连续「打坐→休息」日志不刷屏 ---- */
+        console.log(换行L + '=== 6.75 v1.6.2：连点「打坐→休息」日志不刷屏 ===');
+        await 切页('修炼');
+        const 刷屏 = await 求值(`(()=>{
+            const S = 四界, r = S.主控.取();
+            r.日志 = [];
+            r.打坐冷却旬 = 0;
+            r.元气 = 100;
+            S.角色.回满(r);
+            S.界面.渲染();
+            const 前 = r.日志.length;
+            for (let i = 0; i < 5; i++) {
+                S.主控.打坐按比例(0.05, false);   // 5%：等于“点一下就换手”
+                S.主控.休息();
+            }
+            S.界面.渲染();
+            return { 前: 前, 后: r.日志.length, 新增: r.日志.length - 前,
+                     有按进度: r.日志.some(function (l) { return l.indexOf('按进度结算') >= 0; }),
+                     样本: r.日志.slice(0, 4), 道行: Math.round(r.道行),
+                     日志条数: document.querySelectorAll('#日志列表 div').length };
+        })()`);
+        步骤('连点 5 次「打坐→休息」', JSON.stringify(刷屏));
+        if (刷屏.新增 > 3) 记录.文本问题.push('连点 5 次打坐→休息，日志新增 ' + 刷屏.新增 + ' 条（应 ≤3）');
+        if (刷屏.有按进度) 记录.文本问题.push('进度 <20% 的打断也写了「按进度结算」');
+        if (!(刷屏.道行 > 0)) 记录.文本问题.push('静默结算没有给道行：' + 刷屏.道行);
+        await 后图('连续休息日志不刷屏');
+        await 截图('07l_连续休息不刷屏');
 
         /* ---- v1.6.0 A：境界压制在真战斗里生效 ---- */
         console.log(换行L + '=== 6.8 v1.6.0：境界压制（真战斗） ===');
