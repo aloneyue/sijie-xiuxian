@@ -673,14 +673,25 @@
         if (d) d.dataset.当前 = 当前页;
     }
 
-    /** 切页（唯一入口是 ☰ 抽屉）；v1.2：切页不打断吐纳；v1.4.2：删掉页签，滚动区归顶 */
+    /** 切页（唯一入口是 ☰ 抽屉）；v1.2：切页不打断吐纳；v1.4.2：删掉页签
+     *  v1.6.0：按页记滚动位置——离开时存、回来时还原；第一次进的页仍在顶部（0）。
+     *  只改行为，不动任何尺寸/样式。 */
+    const 页滚动位 = {};
     function 切换页(名) {
         if (!名) return;
+        const 滚 = $('滚动区');
+        if (滚 && 当前页) 页滚动位[当前页] = 滚.scrollTop || 0;
         当前页 = 名;
         界面.渲染();
-        const 滚 = $('滚动区');
-        if (滚) 滚.scrollTop = 0;
+        if (滚) {
+            const 目标 = 页滚动位[名];
+            滚.scrollTop = (typeof 目标 === 'number' && 目标 > 0) ? 目标 : 0;
+        }
     }
+    /** 读某页记住的滚动位（给测试/调试看，不渲染） */
+    界面.页滚动位 = function (名) {
+        return (名 ? 页滚动位[名] : Object.assign({}, 页滚动位)) || 0;
+    };
 
     function 读档并渲染(槽) {
         const 存档 = 四界.存档.读取槽(槽 || 1);
@@ -828,6 +839,15 @@
     const 页名单 = ['修炼', '地图', '背包', '坊市', '执事堂', '委托', '秘境', '炼丹'];
 
     function 渲染内容(我, 汇总) {
+        /* v1.6.0：两段式重绘——整块重建前先把内容区压到 opacity 0，
+         * 在 requestAnimationFrame 里恢复，消掉整块换 DOM 时的那一下白闪。
+         * 只碰 style.opacity，不动任何尺寸/颜色/间距。 */
+        const 区 = $('内容区');
+        if (区 && 区.style) 区.style.opacity = '0';
+        const 恢复 = function () {
+            const e = $('内容区');
+            if (e && e.style) e.style.opacity = '';
+        };
         const 生成 = {
             修炼: function () { return 页修炼(我, 汇总); },
             地图: function () { return 页地图(我); },
@@ -850,6 +870,9 @@
             容器.classList.add('当前');
         });
         检查结局(我);
+        /* v1.6.0 两段式重绘：DOM 换完后在下一帧把 opacity 复原（无 rAF 环境直接复原） */
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(恢复);
+        else 恢复();
     }
 
     /* ---------------- 坐化结局 ---------------- */
@@ -1134,10 +1157,16 @@
                     (吃 ? '　<span class="标签 好">本系专精 ×' + 专精.toFixed(2) + '</span>' : '') + '</div>';
                 html += '<div class="项说">' + 转义(功.文本) + '</div>';
                 const 层 = 四界.角色.功法层数(我, 编号);
+                const 升 = 主控.功法升级信息 ? 主控.功法升级信息(我, 编号) : null;
                 html += '<div class="项操作">';
                 html += '<button class="小按钮" data-操作="卸下功法" data-槽="' + 类别 + '">卸下</button>';
-                // v1.3：升级系统只留骨架，按钮显示但禁用
-                html += '<button class="小按钮" data-操作="升级功法" data-编号="' + 编号 + '" disabled title="暂未开放">升级（第 ' + 层 + ' 层）· 暂未开放</button>';
+                /* v1.6.0：功法升级开放——还是这一个按钮，只切 disabled 与 title（不动样式/布局） */
+                if (升 && 升.满) {
+                    html += '<button class="小按钮" data-操作="升级功法" data-编号="' + 编号 + '" disabled title="已满 ' + 升.上限 + ' 层">已满层（' + 层 + '/' + 升.上限 + '）</button>';
+                } else {
+                    html += '<button class="小按钮" data-操作="升级功法" data-编号="' + 编号 + '"' + (升 && 升.可升级 ? '' : ' disabled') +
+                        ' title="' + (升 ? ('修习到第 ' + 升.目标层 + ' 层：' + 升.价 + ' 灵石 · 闭关 ' + 升.天数 + ' 日 · 必成') : '暂不可升级') + '">升级（第 ' + 层 + ' 层）</button>';
+                }
                 html += '</div>';
             } else {
                 html += '<div class="项说 小字">空槽——在下方「已学功法」里点「装到' + 类别 + '槽」</div>';
