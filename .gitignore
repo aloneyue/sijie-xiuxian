@@ -1,0 +1,7 @@
+# 临时文件
+tools/_*.png
+tools/_cdp_profile*/
+docs/_*.png
+
+# 依赖（本项目零依赖，留一份防呆）
+node_modules/
