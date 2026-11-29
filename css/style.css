@@ -169,6 +169,63 @@ select { max-width: 100%; }
   font-size: 12px; color: var(--字弱); line-height: 1.5;
 }
 
+/* v1.6.4 灵根：五根各自掷点 + 40 点自由分配 */
+.灵根选择 { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.灵根选择钮 {
+  background: var(--底3); border: 1px solid var(--线); color: var(--字弱);
+  border-radius: 20px; padding: 5px 14px; font-family: inherit; font-size: 13px;
+  cursor: pointer;
+}
+.灵根选择钮.选中 { border-color: var(--主); color: var(--主); background: rgba(127, 180, 216, .12); }
+.资质自定义行 { margin-top: 8px; }
+.资质自定 { flex: 1 1 0; min-width: 120px; padding: 10px 12px; font-size: 14px; }
+.灵根行首 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.刷体质行 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.刷体质行 .按钮 { flex: 0 0 auto; }
+.体质预览 {
+  margin-top: 8px; padding: 10px 12px;
+  background: var(--底3); border: 1px solid var(--线); border-radius: 10px;
+  max-height: 170px; overflow-y: auto;
+  font-size: 12.5px; color: var(--字); line-height: 1.55;
+}
+.体质现次 { position: sticky; top: -10px; margin: -2px -2px 0; padding: 4px 2px 6px;
+  background: var(--底3); color: var(--主); font-weight: 600; }
+.体质历史 { display: flex; flex-direction: column; gap: 2px;
+  border-top: 1px solid var(--线); padding-top: 6px;
+  font-size: 11.5px; color: var(--字弱); }
+.体质历史行 { display: flex; gap: 8px; align-items: baseline; }
+.体质历史行 .序 { min-width: 26px; text-align: right; color: var(--字弱); opacity: .7; }
+.体质历史行.好 { color: var(--主); }
+
+html, body { max-width: 100%; overflow-x: hidden; }
+.灵根项 > * { min-width: 0; }
+
+/* 开局屏「开始修行」固定底部 */
+#开局按钮 {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  margin: 0; height: 54px; border-radius: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, .35);
+}
+.开局屏 { padding-bottom: 84px; }
+.模式行 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.灵根列表 { display: flex; flex-direction: column; gap: 6px; }
+.灵根项 {
+  display: grid; grid-template-columns: 26px 30px 50px minmax(0, 1fr) auto;
+  align-items: center; gap: 6px;
+  background: var(--底3); border: 1px solid var(--线); border-radius: 10px;
+  padding: 7px 8px; box-sizing: border-box; max-width: 100%;
+}
+.灵根项 .灵根名 { font-size: 15px; font-weight: 600; }
+.灵根项 .灵根初 { font-size: 12px; color: var(--字弱); text-align: right; }
+.灵根项 .灵根加 {
+  width: 100%; box-sizing: border-box;
+  background: var(--底2); border: 1px solid var(--线); color: var(--字);
+  border-radius: 7px; padding: 5px 4px; font-family: inherit; font-size: 13px; text-align: center;
+}
+.灵根项 .灵根总 { font-size: 14px; font-weight: 600; color: var(--主); text-align: right; }
+.灵根项 .灵根品 { font-size: 11px; color: var(--字弱); white-space: nowrap; text-align: right; }
+
 /* 资质：两个按钮并排 + 数值 + 品阶 */
 .资质行 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .资质行 .按钮 { flex: 1 1 0; min-width: 108px; }
@@ -317,7 +374,7 @@ select { max-width: 100%; }
 .条名.名气血 { color: #d88074; }
 .条名.名蓝量 { color: #9cc4de; }
 .条名.名道行 { color: #d8c07a; }
-.条名.名元气 { color: #8ecfa4; }
+.条名.名精力 { color: #8ecfa4; }
 .条 {
   flex: 1 1 auto; min-width: 0;
   position: relative;
@@ -330,7 +387,7 @@ select { max-width: 100%; }
 .气血条 .条填 { background: linear-gradient(90deg, #7a3a34, var(--红)); }
 .蓝量条 .条填 { background: linear-gradient(90deg, #2f4f6b, var(--主)); }
 .道行条 .条填 { background: linear-gradient(90deg, #6a5a2a, var(--金)); }
-.元气条 .条填 { background: linear-gradient(90deg, #2f5a3f, var(--绿)); }
+.精力条 .条填 { background: linear-gradient(90deg, #2f5a3f, var(--绿)); }
 .条字 {
   /* v1.4.2：数值绝对定位在条内部、垂直水平居中（不是条外的兄弟节点） */
   position: absolute; inset: 0;

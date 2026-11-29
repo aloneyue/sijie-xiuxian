@@ -42,10 +42,17 @@
         return Math.max(1, Math.min(153, 值));
     }
 
-    /* 本阶突破所需道行 */
+    /* 本阶突破所需道行（v1.6.4：再乘「境界倍率」，把总耗时拉到 ≈395 年） */
     function 道行需求(阶序) {
         const d = 配置.道行需求;
-        return Math.round(d.基数 * Math.pow(Math.max(1, 阶序), d.指数));
+        const 阶 = Math.max(1, Math.round(阶序));
+        let 倍 = 1;
+        const 境界 = 四界.数据 && 四界.数据.境界;
+        if (境界 && 境界.取 && d.境界倍率) {
+            const 当 = 境界.取(阶);
+            倍 = d.境界倍率[(当.大境界序 || 1) - 1] || 1;
+        }
+        return Math.round(d.基数 * Math.pow(阶, d.指数) * 倍);
     }
 
     /* 数值显示：万 / 亿 */

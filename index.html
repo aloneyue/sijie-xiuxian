@@ -32,24 +32,39 @@
       </div>
     </div>
 
-    <!-- 第 2 步 · 属性（只显示属性） -->
+    <!-- 第 2 步 · 资质（先定资质，第 3 步的灵根点数靠它） -->
     <div class="开局步 隐藏" id="步-2">
-      <div id="属性选择" class="属性选择"></div>
-      <div id="属性说明" class="属性提示"></div>
+      <div class="资质行">
+        <button id="掷资质" class="按钮">掷资质</button>
+        <button id="随机资质" class="按钮">随机总资质</button>
+      </div>
+      <div class="资质行 资质自定义行">
+        <input id="自定义资质" class="开局输入 资质自定" type="number" min="0" max="100" inputmode="numeric" placeholder="自定义资质 0—100">
+        <button id="确定资质" class="按钮">用这个</button>
+      </div>
+      <div class="资质结果行"><span id="资质结果" class="资质值">—</span><span id="资质品阶" class="资质品阶"></span></div>
+      <div id="资质说明" class="属性提示"></div>
       <div class="步按钮">
         <button id="步2上一步" class="按钮">上一步</button>
         <button id="步2下一步" class="按钮 主按钮" disabled>下一步</button>
       </div>
     </div>
 
-    <!-- 第 3 步 · 资质 -->
+    <!-- 第 3 步 · 灵根（v1.6.4：五根各自掷点 + 40 点自由分配） -->
     <div class="开局步 隐藏" id="步-3">
-      <div class="资质行">
-        <button id="掷资质" class="按钮">掷资质</button>
-        <button id="随机资质" class="按钮">随机总资质</button>
+      <div id="灵根选择" class="灵根选择"></div>
+      <div class="灵根行首">
+        <button id="掷灵根" class="按钮">掷灵根</button>
+        <span id="灵根剩余" class="小字">—</span>
       </div>
-      <div class="资质结果行"><span id="资质结果" class="资质值">—</span><span id="资质品阶" class="资质品阶"></span></div>
-      <div id="资质说明" class="属性提示"></div>
+      <div id="灵根列表" class="灵根列表"></div>
+      <div class="刷体质行">
+        <button id="刷体质" class="按钮">刷体质</button>
+        <button id="全随机刷" class="按钮">全部随机刷</button>
+        <span id="刷统计" class="小字"></span>
+      </div>
+      <div id="体质预览" class="体质预览"></div>
+      <div id="灵根说明" class="属性提示"></div>
       <div class="步按钮">
         <button id="步3上一步" class="按钮">上一步</button>
         <button id="开局按钮" class="按钮 主按钮" disabled>开始修行</button>
@@ -119,10 +134,10 @@
           </div>
         </div>
         <div class="条行">
-          <span class="条名 名元气">元气</span>
-          <div class="条 元气条">
-            <div class="条填" id="元气填"></div>
-            <span class="条字" id="元气字">0 / 0</span>
+          <span class="条名 名精力">精力</span>
+          <div class="条 精力条">
+            <div class="条填" id="精力填"></div>
+            <span class="条字" id="精力字">0 / 0</span>
           </div>
         </div>
       </div>
@@ -185,6 +200,7 @@
   <div class="抽屉脚">
     <button id="抽屉存档" class="小按钮">存档</button>
     <button id="抽屉读档" class="小按钮">读档</button>
+    <button id="抽屉重开" class="小按钮 危险">重开</button>
     <button id="抽屉关于" class="小按钮">关于</button>
   </div>
 </aside>
