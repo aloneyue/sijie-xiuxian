@@ -102,8 +102,9 @@
             打开存档面板();
         });
 
-        /* ============ v1.4：☰ 抽屉导航 ============ */
-        const 抽屉项名单 = ['修炼', '地图', '背包', '坊市', '执事堂', '委托', '秘境', '炼丹'];
+        /* v1.4：☰ 抽屉导航 */
+        const 抽屉项名单 = ['坊市', '执事堂', '秘境', '炼丹'];
+        const 抽屉图标 = { 坊市: '🏪', 执事堂: '📜', 秘境: '🗝', 炼丹: '⚗' };
         const 列表 = $('抽屉列表');
         if (列表) {
             列表.innerHTML = '';
@@ -112,7 +113,7 @@
                 项.className = '抽屉项';
                 项.type = 'button';
                 项.dataset.页 = 名;
-                项.innerHTML = '<span class="序">' + (i + 1) + '</span><span>' + 名 + '</span>';
+                项.innerHTML = '<span class="抽屉图标">' + (抽屉图标[名] || '●') + '</span><span class="抽屉文字">' + 名 + '</span>';
                 项.addEventListener('click', function () {
                     切换页(名);
                     关抽屉();
@@ -121,6 +122,14 @@
             });
         }
         $('菜单按钮').addEventListener('click', 切换抽屉);
+        /* v1.7.7：底部导航 */
+        const 底栏 = $('底栏');
+        if (底栏 && 底栏.addEventListener) {
+            底栏.addEventListener('click', function (e) {
+                const 钮 = e.target && e.target.closest ? e.target.closest('.底栏项') : null;
+                if (钮 && 钮.dataset && 钮.dataset.页) 切换页(钮.dataset.页);
+            });
+        }
         $('抽屉遮罩').addEventListener('click', 关抽屉);
         if (typeof document !== 'undefined' && document.addEventListener) {
             document.addEventListener('keydown', function (e) {
@@ -146,6 +155,119 @@
             重开确认();
         });
 
+        /* v1.7.3：主线推进按钮（修炼页卡片） */
+        const 内容容器 = $('内容区');
+        if (内容容器 && 内容容器.addEventListener) {
+            内容容器.addEventListener('click', function (e) {
+                const 跳 = (e.target && e.target.closest) ? e.target.closest('[data-页]') : null;
+                if (跳) { 界面.切页(跳.dataset.页); return; }
+                const 刷 = (e.target && e.target.closest) ? e.target.closest('[data-操作="刷新委托"]') : null;
+                if (刷) {
+                    const r = 主控.刷新委托(true);
+                    界面.提示(r.消息, { 警告: !r.成功 });
+                    界面.渲染();
+                    return;
+                }
+                const 看支 = (e.target && e.target.closest) ? e.target.closest('[data-操作="看支线"]') : null;
+                if (看支) {
+                    const 名 = 看支.dataset.名;
+                    const s = (四界.数据.配置.支线 || []).filter(function (x) { return x.名称 === 名; })[0];
+                    if (s) {
+                        const 已 = (主控.取().标记 || []).indexOf(s.触发标记) >= 0;
+                        打开弹窗(名, '<div class="卡正文">' + 转义(已 ? s.说明 : '（尚未遇到）') + '</div>' +
+                            '<div class="列表项"><div class="项说">触发：' + 转义(s.触发标记) + '</div>' +
+                            '<div class="项说">完成：' + 转义(s.完成标记 || '—') + '</div></div>',
+                            [{ 文字: '关闭', 主: true, 点击: 关闭弹窗 }]);
+                    }
+                    return;
+                }
+                const 拜 = (e.target && e.target.closest) ? e.target.closest('[data-操作="拜师"]') : null;
+                if (拜) {
+                    const r = 主控.拜师(拜.dataset.编号);
+                    界面.提示(r.消息, { 警告: !r.成功 });
+                    界面.渲染();
+                    return;
+                }
+                const 听 = (e.target && e.target.closest) ? e.target.closest('[data-操作="听道"]') : null;
+                if (听) {
+                    const r = 主控.听道();
+                    界面.提示(r.消息, { 警告: !r.成功 });
+                    界面.渲染();
+                    return;
+                }
+                const 黑刷 = (e.target && e.target.closest) ? e.target.closest('[data-操作="刷新黑市"]') : null;
+                if (黑刷) {
+                    const r = 主控.刷新黑市(true);
+                    界面.提示(r.消息 || '黑市已换货', { 警告: !r.成功 });
+                    界面.渲染();
+                    return;
+                }
+                const 黑买 = (e.target && e.target.closest) ? e.target.closest('[data-操作="黑市买"]') : null;
+                if (黑买) {
+                    const r = 主控.黑市买入(黑买.dataset.编号);
+                    界面.提示(r.消息, { 警告: !r.成功 });
+                    界面.渲染();
+                    return;
+                }
+                const 交支 = (e.target && e.target.closest) ? e.target.closest('[data-操作="交付支线"]') : null;
+                if (交支) {
+                    const r = 主控.交付支线(交支.dataset.编号);
+                    界面.提示(r.消息, { 警告: !r.成功 });
+                    界面.渲染();
+                    return;
+                }
+                const 兑材 = (e.target && e.target.closest) ? e.target.closest('[data-操作="兑换材料"]') : null;
+                if (兑材) {
+                    const r = 主控.兑换材料(兑材.dataset.编号);
+                    界面.提示(r.消息, { 警告: !r.成功 });
+                    界面.渲染();
+                    return;
+                }
+                const 看 = (e.target && e.target.closest) ? e.target.closest('[data-操作="看委托"]') : null;
+                if (看) {
+                    打开委托详情(看.dataset.编号);
+                    return;
+                }
+                const 做 = (e.target && e.target.closest) ? e.target.closest('[data-操作="做委托"]') : null;
+                if (做) {
+                    const r = 主控.完成委托(做.dataset.编号);
+                    界面.提示(r.消息, { 警告: !r.成功 });
+                    界面.渲染();
+                    return;
+                }
+                const 炼 = (e.target && e.target.closest) ? e.target.closest('[data-操作="炼功"]') : null;
+                if (炼) {
+                    const r = 主控.炼功(炼.dataset.编号);
+                    界面.提示(r.消息, { 警告: !r.成功 });
+                    界面.渲染();
+                    return;
+                }
+                const 采 = (e.target && e.target.closest) ? e.target.closest('[data-操作="采集"]') : null;
+                if (采) {
+                    const r = 主控.采集();
+                    界面.提示(r.消息, { 警告: !r.成功 });
+                    界面.渲染();
+                    return;
+                }
+                const 探 = (e.target && e.target.closest) ? e.target.closest('[data-操作="探险"]') : null;
+                if (探) {
+                    const r = 主控.探险();
+                    if (r.成功 && r.战斗) {
+                        界面.开始战斗(r.战斗, function () { 界面.渲染(); });
+                    } else {
+                        界面.提示(r.消息, { 警告: !r.成功 });
+                        界面.渲染();
+                    }
+                    return;
+                }
+                const 钮 = e.target && e.target.closest ? e.target.closest('[data-操作="主线"]') : null;
+                if (!钮) return;
+                const r = 主控.推进主线();
+                界面.提示(r.消息, { 警告: !r.成功 });
+                界面.渲染();
+            });
+        }
+
         // 修为操作（v1.2：只锁当前正在跑的那个按钮，其余全可点；点就按进度结算再执行）
         document.querySelector('.修为操作').addEventListener('click', function (e) {
             const 钮 = e.target.closest('[data-操作]');
@@ -166,9 +288,7 @@
             // 其他行动：先按进度结算当前这一坐，再执行
             结算运功若进行中();
             if (操作 === '休息') {
-                const r = 主控.休息();
-                if (r && !r.成功) 界面.提示(r.消息, { 警告: true });
-                界面.渲染();
+                开始休息计时();
             } else if (操作 === '突破') { 界面.打开突破(); }
             else if (操作 === '事件') { 界面.触发事件(); }        });
 
@@ -915,11 +1035,21 @@
      *  v1.6.0：按页记滚动位置——离开时存、回来时还原；第一次进的页仍在顶部（0）。
      *  只改行为，不动任何尺寸/样式。 */
     const 页滚动位 = {};
+    /** v1.7.7：底部导航选中态 */
+    function 更新底栏选中() {
+        const 栏 = $('底栏');
+        if (!栏 || !栏.querySelectorAll) return;
+        Array.prototype.forEach.call(栏.querySelectorAll('.底栏项'), function (b) {
+            b.classList.toggle('当前', b.dataset && b.dataset.页 === 当前页);
+        });
+    }
+
     function 切换页(名) {
         if (!名) return;
         const 滚 = $('滚动区');
         if (滚 && 当前页) 页滚动位[当前页] = 滚.scrollTop || 0;
         当前页 = 名;
+        更新底栏选中();
         界面.渲染();
         if (滚) {
             const 目标 = 页滚动位[名];
@@ -1050,6 +1180,26 @@
     界面.当前页 = function () { return 当前页; };
     界面.抽屉开着 = 抽屉开着;
 
+    /** v1.7.14：「休息」也要有一个现实过渡（与打坐同长） */
+    let 休息计时器 = null;
+    function 开始休息计时() {
+        if (休息计时器) return;
+        const 总 = (四界.数据.配置.打坐 && 四界.数据.配置.打坐.现实毫秒) || 4000;
+        const 起 = Date.now();
+        休息计时器 = setInterval(function () {
+            const p = Math.min(1, (Date.now() - 起) / 总);
+            const 条 = $('行动进度');
+            if (条 && 条.style) 条.style.width = (p * 100).toFixed(1) + '%';
+            if (p >= 1) {
+                clearInterval(休息计时器);
+                休息计时器 = null;
+                const r = 主控.休息();
+                if (r && !r.成功) 界面.提示(r.消息, { 警告: true });
+                界面.渲染();
+            }
+        }, 80);
+    }
+
     /* ---------------- 日志 ----------------
      * v1.1：最新在下（最多 60 条）
      * v1.6.1：只有在“原本就贴底”时才跟随滚动（别把人页子弹到底部）
@@ -1086,7 +1236,7 @@
      * 为什么改成 8 个容器而不是往一个块里堆：切页签时只要切 display，
      * 页面不会重排、滚动位置也不会丢；同时满足“只渲染当前页、其他 display:none”。
      */
-    const 页名单 = ['修炼', '地图', '背包', '坊市', '执事堂', '委托', '秘境', '炼丹'];
+    const 页名单 = ['修炼', '任务', '地图', '背包', '坊市', '执事堂', '委托', '秘境', '炼丹'];
 
     function 渲染内容(我, 汇总) {
         /* v1.6.0：两段式重绘——整块重建前先把内容区压到 opacity 0，
@@ -1100,6 +1250,7 @@
         };
         const 生成 = {
             修炼: function () { return 页修炼(我, 汇总); },
+            任务: function () { return 页任务(我, 汇总); },
             地图: function () { return 页地图(我); },
             背包: function () { return 页背包(我, 汇总); },
             坊市: function () { return 页坊市(我); },
@@ -1206,8 +1357,29 @@
             '</div>'
         ].join('');
 
+        // v1.7.3：主线（道途）卡片
+        const 主节 = 主控.主线当前(我);
+        const 主状 = 主控.主线可推进(我);
+        const 主线块 = 主节 ? [
+            '<div class="列表项 主线卡">',
+            '<div class="项头"><span class="项名">道途 · ' + 转义(主节.章节) + '</span>',
+            '<span class="小字">' + 转义(主节.镇口纪 ? ('镇口纪 ' + 主节.镇口纪) : '') + '｜' + 转义(主节.标题) + '</span></div>',
+            '<div class="项说">' + 转义(主节.正文) + '</div>',
+            (主节.分支组 ? '<div class="项说 分支行">世界线分歧：这一步会选一条支线，选过的不会被另一条覆盖。</div>' : ''),
+            '<div class="项说">' + (主状.可以 ? '条件已满足' : '条件：' + 转义((主状.原因 || []).join('；'))) + '</div>',
+            '<div class="项操作"><button class="小按钮" data-操作="主线"' + (主状.可以 ? '' : ' disabled') + '>推进主线</button></div>',
+            '</div>'
+        ].join('') : '<div class="列表项 主线卡"><div class="项说">主线已追平（本版只到金丹）</div></div>';
+
+        const 听道块 = '<div class="列表项"><div class="项头"><span class="项名">听道</span>' +
+            '<span class="小字">' + ((我.天数 || 0) - (我.听道日 === undefined ? -99999 : 我.听道日) < 30 ? '冷却中' : '可听') + '</span></div>' +
+            '<div class="项说">执事或长老讲道，听一场道行与心境都有长进（每 30 天一次）</div>' +
+            '<div class="项操作"><button class="小按钮" data-操作="听道"' + (((我.天数 || 0) - (我.听道日 === undefined ? -99999 : 我.听道日) < 30) ? ' disabled' : '') + '>听道（1 天）</button></div></div>';
+
         return [
             进度块,
+            主线块,
+            听道块,
             '<div class="状态格">' + 属性格HTML + '</div>',
             '<div class="列表项">',
             '<div class="项头"><span class="项名">' + 境界.阶名 + '</span>',
@@ -1257,7 +1429,19 @@
         列.forEach(function (d) {
             (分区[d.区域] = 分区[d.区域] || []).push(d);
         });
+        /* v1.7.16：采集 / 探险（当前地点） */
         let html = '';
+        const 当前地 = 四界.数据.地图.按名取(我.地点);
+        const 产 = (当前地 && 当前地.产出) || [];
+        html += '<div class="分区标题">当前地点 · ' + 转义(我.地点) + '</div>';
+        html += '<div class="列表项">' +
+            '<div class="项说">可采集：' + (产.length ? 转义(产.join('、')) : '无') + '</div>' +
+            '<div class="项说 小字">采集 1 天 / 精力 10；探险 3 天 / 精力 15</div>' +
+            '<div class="项操作">' +
+            '<button class="小按钮" data-操作="采集"' + (产.length ? '' : ' disabled') + '>采集</button>' +
+            '<button class="小按钮" data-操作="探险">探险</button>' +
+            '</div></div>';
+
         ['外门', '内门', '外域'].forEach(function (区名) {
             if (!分区[区名]) return;
             html += '<div class="分区标题">' + 区名 + '（灵气 ×' + 四界.数据.地图.区域灵气[区名] + '）</div>';
@@ -1353,7 +1537,24 @@
     界面.打开装备详情 = 打开装备详情;
 
     function 页背包(我, 汇总) {
-        let html = 身上装备格HTML(我);
+        // v1.7.12：背包顶部属性面板（拆下装备会实时变化）
+        const 属性格 = [
+            ['气血', 数值.格式数值(汇总.气血上限)],
+            ['蓝量', 数值.格式数值(汇总.蓝量上限)],
+            ['攻击', 数值.格式数值(汇总.武器伤害)],
+            ['防御', 数值.格式数值(汇总.防御力)],
+            ['防御%', 数值.百分比显示(汇总.防御百分比)],
+            ['速度', 数值.格式小数(汇总.速度, 1)],
+            ['战力', 数值.格式数值(汇总.战力)],
+            ['减伤', 数值.百分比显示(汇总.减伤)],
+            ['修炼', '+' + 数值.百分比显示(汇总.修炼加成)],
+            ['伤害加成', '+' + 数值.百分比显示(汇总.伤害加成)]
+        ];
+        let html = '<div class="分区标题">属性</div><div class="属性板">' +
+            属性格.map(function (x) {
+                return '<div class="属性坑"><span class="属性名">' + x[0] + '</span><b>' + x[1] + '</b></div>';
+            }).join('') + '</div>';
+        html += 身上装备格HTML(我);
 
         /* v1.4.3：已穿戴的装备不再出现在背包列表（只做展示层过滤，背包数据一字节不动） */
         const 已穿 = 已穿编号表(我);
@@ -1362,9 +1563,23 @@
         });
         html += '<div class="分区标题">背包装备</div>';
         if (!装备列.length) html += '<div class="小字">没有未穿戴的装备</div>';
+        // v1.7.21：按部位→品质排序并分组
+        const 部序 = { 武器: 0, 衣物: 1, 靴: 2, 饰物: 3 };
+        const 品序 = { 凡: 0, 玄: 1, 地: 2, 天: 3 };
+        装备列.sort(function (a, b) {
+            const A = 四界.数据.装备.取(a.编号) || {};
+            const B = 四界.数据.装备.取(b.编号) || {};
+            return ((部序[A.部位] === undefined ? 9 : 部序[A.部位]) - (部序[B.部位] === undefined ? 9 : 部序[B.部位])) ||
+                ((品序[B.品质] || 0) - (品序[A.品质] || 0));
+        });
+        let 上部位 = '';
         装备列.forEach(function (项) {
                 const 装 = 四界.数据.装备.取(项.编号);
                 if (!装) return;
+                if (装.部位 !== 上部位) {
+                    上部位 = 装.部位;
+                    html += '<div class="小字 部位头">' + 转义(上部位) + '</div>';
+                }
                 const 可穿 = 我.境界阶 >= 四界.数据.配置.装备.境界档[装.档].起阶;
                 html += '<div class="列表项' + (可穿 ? '' : ' 不可用') + '">';
                 html += '<div class="项头"><span class="项名">' + 转义(装.名称) + ' ×' + 项.数量 + '</span>';
@@ -1431,10 +1646,19 @@
                 html += '<div class="项说">' + 转义(功.名称) + (类别 === '心法' ? '　★主修' : '') +
                     (吃点 ? '　<span class="标签 好">本属灵根 ×' + 本属率.toFixed(2) + '</span>' : '') + '</div>';
                 html += '<div class="项说">' + 转义(功.文本) + '</div>';
+                // v1.7.10：功法境界与经验
+                const 熟 = 四界.角色.功法熟练(我, 编号);
+                const 境名 = 四界.角色.功法境界名(我, 编号);
+                const 阈 = (四界.数据.配置.功法境界 && 四界.数据.配置.功法境界.经验) || [0, 100, 300, 900, 2700];
+                const 上限经 = 阈[Math.min(阈.length - 1, (熟.境界 || 0) + 1)];
+                const 倍率 = 四界.角色.功法倍率(我, 编号);
+                html += '<div class="项说">境界：<b>' + 境名 + '</b>　经验 ' + 熟.经验 + ' / ' + 上限经 +
+                    '　<span class="标签 好">加成 ×' + 倍率.toFixed(2) + '</span></div>';
                 const 层 = 四界.角色.功法层数(我, 编号);
                 const 升 = 主控.功法升级信息 ? 主控.功法升级信息(我, 编号) : null;
                 html += '<div class="项操作">';
                 html += '<button class="小按钮" data-操作="卸下功法" data-槽="' + 类别 + '">卸下</button>';
+                html += '<button class="小按钮" data-操作="炼功" data-编号="' + 编号 + '">炼功（10 天 / 精力 20）</button>';
                 /* v1.6.0：功法升级开放——还是这一个按钮，只切 disabled 与 title（不动样式/布局） */
                 if (升 && 升.满) {
                     html += '<button class="小按钮" data-操作="升级功法" data-编号="' + 编号 + '" disabled title="已满 ' + 升.上限 + ' 层">已满层（' + 层 + '/' + 升.上限 + '）</button>';
@@ -1504,23 +1728,26 @@
     /* ---------------- 坊市页 ---------------- */
     function 页坊市(我) {
         const 开放品质 = 四界.数据.装备.开放品质(我.境界阶);
-        let html = '<div class="分区标题">装备（按境界档开放）</div>';
+        let html = '<div class="分区标题">装备·凡品（灵石买）</div>';
         四界.数据.装备.清单.forEach(function (装) {
             const 档 = 四界.数据.配置.装备.境界档[装.档];
             if (!档 || 我.境界阶 < 档.起阶) return;
             if (开放品质.indexOf(装.品质) < 0) return;
-            const 可买 = 我.灵石 >= 装.价格;
+            // v1.7.25：凡品按标价；玄品以上也能买，但贵（贡献价 ×400 灵石）
+            const 价 = 装.品质 === '凡' ? 装.价格 : Math.round((装.贡献价 || 0) * 400);
+            const 可买 = 我.灵石 >= 价;
             html += '<div class="列表项' + (可买 ? '' : ' 不可用') + '">';
             html += '<div class="项头"><span class="项名">' + 转义(装.名称) + '</span>';
-            html += '<span class="项价">' + 数值.格式灵石(装.价格) + '</span></div>';
+            html += '<span class="项价">' + 数值.格式灵石(价) + '</span></div>';
             html += '<div class="项说">' + 装.档 + '境·' + 装.品质 + '品·' + 装.部位 + '｜' + 属性文本(装.属性) + '</div>';
-            html += '<div class="项操作"><button class="小按钮" data-操作="买入" data-类型="装备" data-编号="' + 装.编号 + '">买入</button></div>';
+            html += '<div class="项操作"><button class="小按钮" data-操作="买入" data-类型="装备" data-编号="' + 装.编号 + '" data-价="' + 价 + '">买入</button></div>';
             html += '</div>';
         });
 
         html += '<div class="分区标题">丹药</div>';
         四界.数据.丹药.列表.forEach(function (丹) {
             if (丹.贡献价 > 0 && 丹.价格 > 1e7) return;
+            if (丹.突破丹) return;   // v1.7.26：破境丹不在坊市卖，只在黑市
             const 可买 = 我.灵石 >= 丹.价格;
             html += '<div class="列表项' + (可买 ? '' : ' 不可用') + '">';
             html += '<div class="项头"><span class="项名">' + 转义(丹.名称) + '</span>';
@@ -1543,18 +1770,203 @@
             html += '<div class="项操作"><button class="小按钮" data-操作="买入" data-类型="功法" data-编号="' + 功.编号 + '">买入</button></div>';
             html += '</div>';
         });
+        // v1.7.26：黑市
+        主控.刷新黑市(false);
+        const 黑 = 我.黑市 || { 当前: [], 手动剩: 0 };
+        html += '<div class="分区标题">黑市（今日货）</div>';
+        html += '<div class="列表项"><div class="项说">本月剩 ' + (黑.手动剩 || 0) + ' 次刷新｜每月自动换货</div>' +
+            '<div class="项操作"><button class="小按钮" data-操作="刷新黑市"' + ((黑.手动剩 || 0) > 0 ? '' : ' disabled') + '>刷新黑市</button></div></div>';
+        (黑.当前 || []).forEach(function (id) {
+            const 货 = 主控.黑市物品(id);
+            if (!货) return;
+            const 价 = Math.round(货.价);
+            const 可买 = (我.灵石 || 0) >= 价;
+            html += '<div class="列表项' + (可买 ? '' : ' 不可用') + '">' +
+                '<div class="项头"><span class="项名">' + 转义(货.名) + '</span><span class="项价">' + 数值.格式灵石(价) + '</span></div>' +
+                '<div class="项说">' + 转义(货.项.说明 || '') + '</div>' +
+                '<div class="项操作"><button class="小按钮" data-操作="黑市买" data-编号="' + id + '">买入</button></div></div>';
+        });
+
         return html;
     }
 
     /* ---------------- 执事堂页 ---------------- */
+    /* ---------------- 任务页（v1.7.5：主线 / 支线 / 委托 分开） ---------------- */
+    function 页任务(我, 汇总) {
+        // 主线
+        const 节 = 主控.主线当前(我);
+        const 状 = 主控.主线可推进(我);
+        const 完 = (我.主线 && 我.主线.完成) || [];
+        const 总节 = (四界.数据.主线 && 四界.数据.主线.列表.length) || 0;
+        const 主线段 = [
+            '<div class="分区标题">主线 · 道途</div>',
+            节 ? [
+                '<div class="列表项 主线卡">',
+                '<div class="项头"><span class="项名">' + 转义(节.章节) + '</span><span class="小字">' + 转义(节.镇口纪 ? ('镇口纪 ' + 节.镇口纪) : '') + '｜' + 转义(节.标题) + '</span></div>',
+                '<div class="项说">' + 转义(节.正文) + '</div>',
+                (节.分支组 ? '<div class="项说 分支行">世界线分歧：这一步会选一条支线</div>' : ''),
+                '<div class="项说">' + (状.可以 ? '条件已满足' : '条件：' + 转义((状.原因 || []).join('；'))) + '</div>',
+                '<div class="项操作"><button class="小按钮" data-操作="主线"' + (状.可以 ? '' : ' disabled') + '>推进主线</button></div>',
+                '</div>'
+            ].join('') : '<div class="列表项"><div class="项说">主线已追平（本版只到金丹）</div></div>',
+            '<div class="列表项"><div class="项说">已完成 ' + 完.length + ' / ' + 总节 + ' 节</div></div>'
+        ].join('');
+
+        // 师门（v1.8.1）
+        const 师段 = ['<div class="分区标题">师门</div>'];
+        if (我.师父) {
+            师段.push('<div class="列表项"><div class="项头"><span class="项名">' + 转义(我.师父) + '</span><span class="小字">' + 转义(我.师门 || '') + '</span></div><div class="项说">已拜入门下</div></div>');
+        } else {
+            const 候 = 主控.可拜师父(我);
+            if (!候.length) {
+                师段.push('<div class="列表项"><div class="项说">筑基五层后可去执事堂拜访长老</div></div>');
+            } else {
+                候.forEach(function (s) {
+                    师段.push('<div class="列表项"><div class="项头"><span class="项名">' + 转义(s.名号) + '</span><span class="小字">' + 转义(s.身份) + '</span></div>' +
+                        '<div class="项说">「' + 转义(s.评语) + '」</div>' +
+                        '<div class="项操作"><button class="小按钮" data-操作="拜师" data-编号="' + s.编号 + '">拜师</button></div></div>');
+                });
+            }
+        }
+
+        // 支线（v1.7.20：每境界 3 条，同段串联，未做的堆积在一起）
+        const 支完 = (我.支线完成 || []);
+        const 支段 = [];
+        ['练气', '筑基', '金丹', '元婴'].forEach(function (阶段) {
+            const 列 = (四界.数据.配置.支线 || []).filter(function (s) { return s.阶段 === 阶段; });
+            if (!列.length) return;
+            支段.push('<div class="分区标题">支线 · ' + 阶段 + '</div>');
+            列.forEach(function (s) {
+                const 已完 = 支完.indexOf(s.编号) >= 0;
+                const 解锁 = !s.前置 || s.前置 === '无' || 支完.indexOf(s.前置) >= 0;
+                const 需 = s.需要;
+                const 有 = !需 || 四界.角色.查物品数量(我, 需.类型, 需.编号) >= 需.数量;
+                const 文 = 需 ? (四界.角色.物品名称(需.类型, 需.编号) + '×' + 需.数量) : '无';
+                const 态 = 已完 ? '已完成' : (!解锁 ? '未解锁' : (有 ? '可交付' : '缺材料'));
+                const 标 = 已完 ? '好' : (!解锁 ? '坏' : (有 ? '属' : '坏'));
+                支段.push('<div class="列表项 支线卡' + (已完 || !解锁 ? ' 不可用' : '') + '">' +
+                    '<div class="项头"><span class="项名">' + 转义(s.名称) + '</span>' +
+                    '<span class="标签 ' + 标 + '">' + 态 + '</span></div>' +
+                    '<div class="项说">' + (解锁 ? 转义(s.说明) : '（需先完成上一环）') + '</div>' +
+                    '<div class="项说 小字">需要：' + 转义(文) + '　奖励：' + 转义(s.奖励) + '</div>' +
+                    (已完 ? '' : '<div class="项操作"><button class="小按钮" data-操作="交付支线" data-编号="' + s.编号 + '"' + (解锁 && 有 ? '' : ' disabled') + '>交付</button></div>') +
+                    '</div>');
+            });
+        });
+
+        // 委托（v1.7.6：刷出 3 个，只列已解锁）
+        主控.刷新委托(false);
+        const 池 = 我.委托池 || { 当前: [], 手动剩: 0 };
+        const 当前列 = (池.当前 || []).map(function (id) { return 四界.数据.人物.取委托(id); }).filter(Boolean);
+        const 今日 = 主控.今日委托数();
+        const 上限 = (四界.数据.配置.委托 && 四界.数据.配置.委托.每日最多接取) || 1;
+        const 手动剩 = 池.手动剩 || 0;
+        const 委段 = ['<div class="分区标题">委托 · 今日可接</div>'];
+        委段.push('<div class="列表项"><div class="项说">今日已接 ' + 今日 + ' / ' + 上限 +
+            '｜手动刷新剩 ' + 手动剩 + ' 次（每 ' + ((四界.数据.配置.委托 && 四界.数据.配置.委托.自动刷新天数) || 30) + ' 天自动换）</div>');
+        委段.push('<div class="项操作"><button class="小按钮" data-操作="刷新委托"' + (手动剩 > 0 ? '' : ' disabled') + '>刷新委托</button></div></div>');
+        // v1.7.17：已接待交付
+        const 进行列 = (我.委托进行 || []).map(function (id) { return 四界.数据.人物.取委托(id); }).filter(Boolean);
+        if (进行列.length) {
+            委段.push('<div class="分区标题">已接 · 待交付</div>');
+            进行列.forEach(function (c) {
+                const 缺 = (c.需要物品 || []).filter(function (p) {
+                    return 四界.角色.查物品数量(我, p.类型, p.编号) < p.数量;
+                });
+                委段.push('<div class="列表项 委托卡" data-操作="看委托" data-编号="' + c.编号 + '">' +
+                    '<div class="项头"><span class="项名">' + 转义(c.标题) + '</span>' +
+                    '<span class="小字">' + (缺.length ? '缺材料' : '可交付') + '</span></div>' +
+                    '<div class="项说">' + (缺.length
+                        ? '还差：' + 转义(缺.map(function (p) { return 四界.角色.物品名称(p.类型, p.编号) + '×' + p.数量; }).join('、'))
+                        : '东西齐了，点开交付') + '</div></div>');
+            });
+        }
+        if (!当前列.length) 委段.push('<div class="列表项"><div class="项说">当前没有可接的委托（换一批或提升境界）</div></div>');
+        当前列.forEach(function (c) {
+            const 可接 = 今日 < 上限 && (我.境界阶 || 1) >= c.门槛阶;
+            委段.push('<div class="列表项 委托卡' + (可接 ? '' : ' 不可用') + '" data-操作="看委托" data-编号="' + c.编号 + '">' +
+                '<div class="项头"><span class="项名">' + 转义(c.标题) + (c.隐藏 ? '　<span class="标签 好">隐</span>' : '') + '</span>' +
+                '<span class="小字">' + 转义(c.境界门槛) + '｜' + c.耗时 + ' 天</span></div>' +
+                '<div class="项说">' + 转义(c.发布方) + '</div>' +
+                '<div class="项说">' + 转义((c.备注 || '').slice(0, 30)) + (c.备注 && c.备注.length > 30 ? '…' : '') + '</div>' +
+                '<div class="项说 小字">点开查看详情</div>' +
+                '</div>');
+        });
+
+        return 主线段 + 师段.join('') + 支段.join('') + 委段.join('');
+    }
+
+    /** v1.7.15：委托详情弹窗（右上角 × 关闭） */
+    function 打开委托详情(编号) {
+        const c = 四界.数据.人物.取委托(编号);
+        if (!c) return;
+        const 我 = 主控.取() || {};
+        const 今日 = 主控.今日委托数();
+        const 上限 = (四界.数据.配置.委托 && 四界.数据.配置.委托.每日最多接取) || 1;
+        const 可接 = 今日 < 上限 && ((我.境界阶 || 1) >= c.门槛阶);
+        const 奖励 = '灵石 ' + c.灵石 + '｜贡献 ' + c.贡献点 +
+            ((c.物品奖励 && c.物品奖励.length) ? '｜' + c.物品奖励.map(function (x) { return x.名称 + '×' + x.数量; }).join('、') : '');
+        const html = '<div class="卡正文">' + 转义(c.备注 || '') + '</div>' +
+            '<div class="列表项">' +
+            '<div class="项说">发布方：' + 转义(c.发布方) + '</div>' +
+            '<div class="项说">要求：' + 转义(c.境界门槛) + '｜耗时 ' + c.耗时 + ' 天' +
+            ((c.需要物品 && c.需要物品.length) ? '｜需 ' + 转义(c.需要物品.map(function (x) { return x.名称 + '×' + x.数量; }).join('、')) : '') + '</div>' +
+            '<div class="项说">奖励：' + 转义(奖励) + '</div>' +
+            '<div class="项说 红">失败：' + 转义(c.失败惩罚) + '</div>' +
+            (c.隐藏 ? '<div class="项说">前置：' + 转义((c.前置标记 || []).join('、')) + '</div>' : '') +
+            '<div class="项说">今日已接 ' + 今日 + ' / ' + 上限 + '</div>' +
+            '</div>';
+        const 脚 = [{ 文字: '取消', 点击: 关闭弹窗 }];
+        const 已接 = ((我.委托进行 || []).indexOf(编号) >= 0);
+        const 缺 = (c.需要物品 || []).filter(function (p) {
+            return 四界.角色.查物品数量(我, p.类型, p.编号) < p.数量;
+        });
+        if (!已接) {
+            脚.push({ 文字: 可接 ? '接取' : '境界不足', 主: 可接, 点击: 可接 ? function () {
+                关闭弹窗();
+                const r = 主控.接委托(编号);
+                界面.提示(r.消息, { 警告: !r.成功 });
+                界面.渲染();
+            } : 关闭弹窗 });
+        } else if (缺.length) {
+            脚.push({ 文字: '缺 ' + 缺.map(function (p) { return 四界.角色.物品名称(p.类型, p.编号) + '×' + p.数量; }).join('、'), 点击: 关闭弹窗 });
+        } else {
+            脚.push({ 文字: '交付', 主: true, 点击: function () {
+                关闭弹窗();
+                const r = 主控.完成委托(编号);
+                界面.提示(r.消息, { 警告: !r.成功 });
+                界面.渲染();
+            } });
+        }
+        打开弹窗(c.标题, html, 脚);
+    }
+
     function 页执事堂(我) {
         let html = '<div class="列表项"><div class="项头"><span class="项名">贡献点：' + 我.贡献点 + '</span>';
         html += '<span class="小字">弟子等级：' + 我.弟子等级 + '</span></div>';
         html += '<div class="项说">宗门价用贡献点换，比散市便宜，但只能用贡献点</div></div>';
 
+        // v1.7.24：贡献点兑换破境药草
+        const 兑 = 四界.数据.配置.兑换 || {};
+        if (Object.keys(兑).length) {
+            html += '<div class="分区标题">材料兑换（贡献点）</div>';
+            Object.keys(兑).forEach(function (id) {
+                const 材 = 四界.数据.材料.取(id);
+                if (!材) return;
+                const 价 = 兑[id];
+                html += '<div class="列表项' + ((我.贡献点 || 0) >= 价 ? '' : ' 不可用') + '">';
+                html += '<div class="项头"><span class="项名">' + 转义(材.名称) + '</span>';
+                html += '<span class="项价">' + 价 + ' 贡献</span></div>';
+                html += '<div class="项说">' + 转义(材.说明) + '</div>';
+                html += '<div class="项操作"><button class="小按钮" data-操作="兑换材料" data-编号="' + id + '">兑换</button></div>';
+                html += '</div>';
+            });
+        }
+
         html += '<div class="分区标题">功法</div>';
         四界.数据.功法.列表.forEach(function (功) {
             if (我.属性.indexOf(功.属性) < 0) return;
+            if (功.阶 === '凡') return;
             html += '<div class="列表项' + (我.贡献点 >= 功.贡献价 ? '' : ' 不可用') + '">';
             html += '<div class="项头"><span class="项名">' + 转义(功.名称) + '</span>';
             html += '<span class="项价">' + 功.贡献价 + ' 贡献</span></div>';
@@ -1576,6 +1988,7 @@
         const 开放 = 四界.数据.装备.开放品质(我.境界阶);
         四界.数据.装备.清单.forEach(function (装) {
             if (!装.贡献价) return;
+            if (装.品质 === '凡') return;
             const 档 = 四界.数据.配置.装备.境界档[装.档];
             if (!档 || 我.境界阶 < 档.起阶) return;
             if (开放.indexOf(装.品质) < 0) return;
@@ -1729,7 +2142,7 @@
         else if (操作 === '升级功法') r = 主控.升级功法(钮.dataset.编号);
         else if (操作 === '服用') r = 主控.服用丹药(钮.dataset.编号);
         else if (操作 === '卖出') r = 主控.卖出(钮.dataset.类型, 钮.dataset.编号);
-        else if (操作 === '买入') r = 主控.买入(钮.dataset.类型, 钮.dataset.编号);
+        else if (操作 === '买入') r = 主控.买入(钮.dataset.类型, 钮.dataset.编号, 钮.dataset.价 ? Number(钮.dataset.价) : undefined);
         else if (操作 === '兑换') r = 主控.兑换(钮.dataset.类型, 钮.dataset.编号);
         else if (操作 === '炼丹') r = 主控.炼丹(钮.dataset.编号);
         else if (操作 === '交委托') r = 主控.完成委托(钮.dataset.编号);
@@ -1983,7 +2396,9 @@
         if (卡.类型 === '战斗') {
             const 敌列 = 卡.敌人.map(function (e) {
                 const 数据 = 四界.数据.敌人.取(e.编号);
-                return (数据 ? 数据.名称 : e.编号) + (e.数量 > 1 ? '×' + e.数量 : '');
+                const 属 = 数据 && 数据.属性 && 数据.属性.length ? '（' + 数据.属性.join('·') + '）' : '';
+                const 体 = 数据 && 数据.体质 ? '｜' + 数据.体质 : '';
+                return (数据 ? 数据.名称 : e.编号) + 属 + 体 + (e.数量 > 1 ? '×' + e.数量 : '');
             }).join('、');
             html += '<div class="项说">敌人：' + 转义(敌列) + '</div>';
             打开弹窗(标题, html, [
@@ -2131,6 +2546,7 @@
         渲染战斗();
     }
     界面.开始战斗 = 开始战斗;
+    界面.打开委托详情 = 打开委托详情;
 
     function 渲染战斗() {
         const s = 战斗状态;
@@ -2145,7 +2561,12 @@
         html += 目标 ? 战斗卡HTML(目标, '敌') : '<div class="战斗卡 敌"><div class="战斗名">没有目标</div></div>';
         html += '</div>';
 
-        // 招式按钮（战斗已结束时不再摆一堆点不动的按钮）
+        // v1.7.2：相克提示
+        if (目标) {
+            const 克 = 四界.战斗.相克(我.属性, 目标.属性);
+            html += '<div class="项说 克制行">属性：我 ' + (我.属性 || '无') + ' → 敌 ' + (目标.属性 || '无') +
+                (克 === 1 ? '　<span class="标签 好">克制 +10%</span>' : (克 === -1 ? '　<span class="标签 坏">被克 −10%</span>' : '　无相克')) + '</div>';
+        }
         if (s.结束) {
             html += '<div class="战斗操作"><span class="小字">战斗已结束，点右下角收尾</span></div>';
         } else {
@@ -2182,7 +2603,12 @@
         const 血比 = Math.max(0, 单位.气血 / 单位.气血上限);
         const 蓝比 = 单位.蓝量上限 ? Math.max(0, 单位.蓝量 / 单位.蓝量上限) : 0;
         return '<div class="战斗卡 ' + 侧 + '">' +
-            '<div class="战斗名">' + 转义(单位.名) + '<span class="小字">　战力 ' + 数值.格式数值(单位.战力) + '</span></div>' +
+            '<div class="战斗名">' + 转义(单位.名) +
+            ((单位.属性列表 && 单位.属性列表.length) ? 单位.属性列表.map(function (a) {
+                return '<span class="标签 属">' + 转义(a) + '</span>';
+            }).join('') : (单位.属性 && 单位.属性 !== '无' ? '<span class="标签 属">' + 单位.属性 + '</span>' : '')) +
+            (单位.体质 ? '<span class="标签 好">' + 转义(单位.体质) + '</span>' : '') +
+            '<span class="小字">　战力 ' + 数值.格式数值(单位.战力) + '</span></div>' +
             '<div class="条 气血条"><div class="条填" style="width:' + (血比 * 100).toFixed(1) + '%"></div>' +
             '<span class="条字">' + 数值.格式数值(单位.气血) + ' / ' + 数值.格式数值(单位.气血上限) + '</span></div>' +
             '<div class="条 蓝量条"><div class="条填" style="width:' + (蓝比 * 100).toFixed(1) + '%"></div>' +

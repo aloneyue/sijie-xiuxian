@@ -84,9 +84,7 @@
   <div class="顶部块">
     <header class="顶栏">
       <div class="顶栏左">
-        <!-- 导航唯一入口：左上角 ☰（v1.4.2 删掉底部页签） -->
-        <button id="菜单按钮" class="菜单按钮" aria-label="导航菜单" title="导航菜单 (☰)">☰</button>
-        <!-- 当前页名：修炼页显示在顶栏，其他页显示在页头左边 -->
+        <!-- v1.7.8：☰ 入底部中间圆钮（顶部不再放） -->
         <span id="头页名" class="头页名">修炼</span>
         <span id="头名" class="头名">无名</span>
         <span id="头境界" class="头境界">练气一层</span>
@@ -173,15 +171,24 @@
     <!-- 内容区：八个页面各一个容器，只显示当前页 -->
     <main id="内容区" class="内容区">
       <div id="页-修炼" class="页"></div>
+      <div id="页-任务" class="页"></div>
       <div id="页-地图" class="页"></div>
       <div id="页-背包" class="页"></div>
       <div id="页-坊市" class="页"></div>
       <div id="页-执事堂" class="页"></div>
-      <div id="页-委托" class="页"></div>
       <div id="页-秘境" class="页"></div>
       <div id="页-炼丹" class="页"></div>
     </main>
   </div>
+
+  <!-- v1.7.7：底部主导航（修炼 / 地图 / 背包 / 任务） -->
+  <nav id="底栏" class="底栏">
+    <button class="底栏项 当前" data-页="修炼">修炼</button>
+    <button class="底栏项" data-页="地图">地图</button>
+    <button id="菜单按钮" class="底栏圆" aria-label="更多" title="更多（☰）">☰</button>
+    <button class="底栏项" data-页="背包">背包</button>
+    <button class="底栏项" data-页="任务">任务</button>
+  </nav>
 </div>
 </div>
 
@@ -251,6 +258,7 @@
 <script src="js/data/丹药.js"></script>
 <script src="js/data/敌人.js"></script>
 <script src="js/data/事件卡.js"></script>
+<script src="js/data/主线.js"></script>
 <script src="js/data/人物.js"></script>
 <script src="js/data/秘境.js"></script>
 <script src="js/core/数据装配.js"></script>
