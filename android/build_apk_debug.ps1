@@ -26,7 +26,7 @@ Write-Host '[2/4] 改包名与版本号'
 $g = Join-Path $Build 'app\build.gradle'
 $t = [IO.File]::ReadAllText($g, [Text.Encoding]::UTF8)
 $t = $t.Replace('applicationId "com.sijie.demo"', 'applicationId "com.sijie.demo.debug"')
-$t = $t.Replace('versionName "1.13.0"', 'versionName "1.13.0-debug"')
+$t = [regex]::Replace($t, 'versionName\s+"[^"]*"', 'versionName "' + ((Select-String -InputObject $t -Pattern 'versionName\s+"([^"]*)"').Matches[0].Groups[1].Value) + '-debug"')
 [IO.File]::WriteAllText($g, $t, (New-Object Text.UTF8Encoding($false)))
 
 Write-Host '[3/4] 烤入调试版单文件'
