@@ -226,30 +226,8 @@
   </div>
 </div>
 
-<!-- ===================== 调试面板 ===================== -->
-<div id="调试面板" class="调试面板 隐藏">
-  <div class="调试头">调试面板 <span class="小字">F9 开关</span>
-    <button id="调试关闭" class="小按钮">×</button>
-  </div>
-  <div class="调试体">
-    <div class="调试行"><label>灵石</label><input id="调试灵石" type="number" value="1000"><button class="小按钮" data-调试="加灵石">加</button></div>
-    <div class="调试行"><label>贡献点</label><input id="调试贡献" type="number" value="100"><button class="小按钮" data-调试="加贡献">加</button></div>
-    <div class="调试行"><label>战力</label><button class="小按钮" data-调试="升阶">升 1 阶</button><button class="小按钮" data-调试="升九阶">升 9 阶</button></div>
-    <div class="调试行"><label>气血</label><button class="小按钮" data-调试="回满">回满</button><button class="小按钮" data-调试="加道行">道行 +9999</button></div>
-    <div class="调试行"><label>突破</label><button class="小按钮" data-调试="直接突破">直接突破（必成）</button></div>
-    <div class="调试行"><label>事件</label>
-      <select id="调试事件卡"></select>
-      <button class="小按钮" data-调试="触发事件">触发</button>
-    </div>
-    <div class="调试行"><label>战斗</label>
-      <select id="调试敌人"></select>
-      <button class="小按钮" data-调试="打木桩">打这场</button>
-    </div>
-    <div class="调试行"><label>存档</label><button class="小按钮 危险" data-调试="清空存档">清空存档</button></div>
-    <div id="调试输出" class="调试输出 小字"></div>
-  </div>
-</div>
-<button id="调试开关" class="调试开关" title="调试面板 (F9)">调试</button>
+<!-- 调试面板的 HTML 已搬到 js/ui/调试面板.js：只有 配置.调试模式 = true 时才注入；
+     正式版（调试模式 false）页面里不存在调试按钮与调试面板（自检有断言） -->
 
 <script src="js/data/配置.js"></script>
 <script src="js/data/境界.js"></script>
