@@ -741,22 +741,37 @@ async function 弹窗状态() {
         const 四秒进度 = await 求值('(()=>Math.round(四界.主控.运功进度()*100))()');
         await 点选('.修为操作 [data-操作="休息"]', '休息按钮（打断打坐）');
         await 小睡(400);
-        const 后A = await 求值(`(()=>{
+        /* v1.9.1：休息自己也走 4 秒过程 → 先只断「打坐已按进度结算」+「已换成休息在跑」 */
+        const 打断后 = await 求值(`(()=>{
             const r=四界.主控.取();
             const 日志=(r.日志||[]);
             return {
                 道行:r.道行, 天数:r.天数, 精力:r.精力,
                 含打断: 日志.some(function(l){return l.indexOf('被打断，按进度结算')>=0;}),
-                打断行: 日志.filter(function(l){return l.indexOf('被打断，按进度结算')>=0;})[0] || '',
+                还在运功: 四界.主控.运功中(),
+                种类: 四界.主控.运功种类()
+            };
+        })()`);
+        步骤('打断打坐之后（0.4s）', JSON.stringify(打断后));
+        if (!打断后.含打断) 记录.文本问题.push('点休息后日志里没有「被打断，按进度结算」');
+        if (打断后.还在运功 && 打断后.种类 !== '休息') {
+            记录.文本问题.push('点休息后既没结算打坐也没开始休息（种类 ' + 打断后.种类 + '）');
+        }
+        if (!打断后.还在运功) 记录.文本问题.push('点休息后没有开始 4 秒过程（v1.9.1 要求休息也走过程时间）');
+        await 小睡(4800);
+        const 后A = await 求值(`(()=>{
+            const r=四界.主控.取();
+            const 日志=(r.日志||[]);
+            return {
+                道行:r.道行, 天数:r.天数, 精力:r.精力,
                 含有休息: 日志.some(function(l){return l.indexOf('休息 ')===0;}),
                 还在运功: 四界.主控.运功中()
             };
         })()`);
         步骤('半程进度', 四秒进度 + '%');
-        步骤('点休息之后', JSON.stringify(后A));
-        if (!后A.含打断) 记录.文本问题.push('点休息后日志里没有「被打断，按进度结算」');
+        步骤('点休息之后（5s）', JSON.stringify(后A));
         if (!后A.含有休息 && !(后A.天数 > 前A.天数)) 记录.文本问题.push('点休息后休息没有执行（日志没写、天数也没动）');
-        if (后A.还在运功) 记录.文本问题.push('点休息后打坐仍在进行（没有结算）');
+        if (后A.还在运功) 记录.文本问题.push('休息 4 秒过后仍在运功（没有结算）');
         const 比例 = 四秒进度 / 100;
         const 应得 = await 求值(`(()=>{const r=四界.主控.取(); return 四界.角色.单次打坐收益(r);})()`);
         const 实得 = 后A.道行 - 前A.道行;
@@ -768,9 +783,9 @@ async function 弹窗状态() {
         await 截图('05b_打坐被打断_按进度结算');
 
         console.log('\n=== 3.6 打坐中切到背包页再回来：计时继续，不重置、不重复结算 ===');
-        // 先把冷却清掉
+        // 先把冷却清掉（v1.9.1：休息现在是 4 秒过程，等它跑完再继继）
         await 点选('.修为操作 [data-操作="休息"]', '休息按钮（清冷却）');
-        await 小睡(200);
+        await 小睡(4800);
         await 求值(`(()=>{const r=四界.主控.取(); r.打坐冷却旬=0; r.精力=100; 四界.界面.渲染(); return 1;})()`);
         const 前B = await 求值('(()=>{const r=四界.主控.取(); return {道行:r.道行, 条数:(r.日志||[]).filter(function(l){return l.indexOf("打坐 ")===0;}).length};})()');
         await 点选('.修为操作 [data-操作="打坐"]', '打坐按钮（切页签测试）');
@@ -1712,6 +1727,211 @@ async function 弹窗状态() {
         await 截图('10c_奇遇事件');
         await 点选('#弹窗关闭', '关闭奇遇弹窗');
         await 小睡(150);
+
+        /* ================= v1.9.1：③ 地图过滤 / ⑤ 休息过程 / ⑦ 属性两列 ================= */
+        console.log('\n=== 11. v1.9.1 ③ 地图只显当前境界可去的地点 ===');
+        await 求值(`(()=>{const r=四界.主控.取(); r.境界阶=1; r.道行=0; 四界.角色.回满(r); 四界.界面.渲染(); return 1;})()`);
+        await 切页('地图');
+        await 小睡(250);
+        const 地图1阶 = await 求值(`(()=>{
+            const 表 = 四界.数据.地图.地点;
+            const h = document.getElementById('页-地图').innerHTML;
+            const r = 四界.主控.取();
+            const 去过 = Array.isArray(r.去过) ? r.去过 : [];
+            const 渲染名 = 表.filter(function(d){ return h.indexOf('data-地点名="' + d.名 + '"') >= 0; }).map(function(d){ return d.名; });
+            return {
+                总数: 表.length, 渲染数: 渲染名.length,
+                应显: 表.filter(function(d){ return d.解锁阶 <= r.境界阶; }).length,
+                违规: 渲染名.filter(function(名){
+                    const d = 表.filter(function(x){ return x.名 === 名; })[0];
+                    return d.解锁阶 > r.境界阶 && 去过.indexOf(名) < 0;
+                }),
+                统计行: (h.match(/当前境界可去 [0-9]+ 处/) || [''])[0],
+                含统计: h.indexOf('当前境界可去'),
+                有需字: h.indexOf('需 练气') >= 0 || h.indexOf('需 筑基') >= 0
+            };
+        })()`);
+        步骤('地图（1 阶）', JSON.stringify({ 总数: 地图1阶.总数, 渲染数: 地图1阶.渲染数, 应显: 地图1阶.应显, 统计行: 地图1阶.统计行, 含统计下标: 地图1阶.含统计 }));
+        if (地图1阶.违规.length) 记录.文本问题.push('地图仍渲染了「境界不够且没去过」的地点：' + 地图1阶.违规.join('、'));
+        if (地图1阶.渲染数 !== 地图1阶.应显) 记录.文本问题.push('地图 1 阶渲染 ' + 地图1阶.渲染数 + ' 处，应为 ' + 地图1阶.应显 + ' 处');
+        if (!地图1阶.统计行) 记录.文本问题.push('地图顶部没有「当前境界可去 N 处」一行');
+        if (地图1阶.有需字) 记录.文本问题.push('地图页仍出现「需 XX」的未解锁条目（应完全不渲染）');
+        await 后图('地图_只显可去');
+        await 截图('13_地图_只显可去');
+
+        const 去过保持 = await 求值(`(()=>{
+            const r = 四界.主控.取();
+            r.境界阶 = 12; 四界.界面.渲染();
+            const 移 = 四界.主控.移动('内门·藏经阁');
+            const 记了 = (r.去过 || []).indexOf('内门·藏经阁') >= 0;
+            r.境界阶 = 1; 四界.界面.渲染();
+            const h = document.getElementById('页-地图').innerHTML;
+            return { 移动: 移.消息, 记了: 记了, 仍显示: h.indexOf('data-地点名="内门·藏经阁"') >= 0 };
+        })()`);
+        步骤('去过地点降阶后仍显示', JSON.stringify(去过保持));
+        if (!去过保持.记了) 记录.文本问题.push('移动后没记进「去过」');
+        if (!去过保持.仍显示) 记录.文本问题.push('去过的地方在降阶后消失了（应保留显示）');
+
+        console.log('\n=== 12. v1.9.1 ⑤ 休息走过程时间（4 秒 + 锁按钮）===');
+        await 求值(`(()=>{
+            const r = 四界.主控.取();
+            r.境界阶 = 8; 四界.角色.回满(r);
+            r.气血 = 1; r.蓝量 = 0; r.精力 = 100;
+            四界.界面.结算运功若进行中(); 四界.界面.渲染();
+            return 1;
+        })()`);
+        await 切页('修炼');
+        await 小睡(250);
+        const 休前 = await 求值('(()=>{const r=四界.主控.取(); return {天数:r.天数, 气血:r.气血, 蓝量:r.蓝量, 精力:r.精力};})()');
+        await 点选('.修为操作 [data-操作="休息"]', '休息按钮');
+        await 小睡(300);
+        const 休中 = await 求值(`(()=>{
+            const r = 四界.主控.取();
+            const b = document.querySelector('.修为操作 [data-操作="休息"]');
+            const 提 = (document.getElementById('行动提示') || {}).textContent || '';
+            return { 运功中: 四界.主控.运功中(), 种类: 四界.主控.运功种类(), 天数: r.天数,
+                     休息禁用: !!(b && b.disabled), 提示: 提, 进度: Math.round(四界.主控.运功进度()*100) };
+        })()`);
+        步骤('点休息后 0.3s', JSON.stringify(休中));
+        if (!休中.运功中) 记录.命中失败.push('点休息后没有进入过程时间（运功中 为假）');
+        if (休中.种类 !== '休息') 记录.文本问题.push('休息的种类不对：' + 休中.种类);
+        if (休中.天数 !== 休前.天数) 记录.文本问题.push('休息过程中天数已推进（应在 4 秒结束后才推进）');
+        if (!休中.休息禁用) 记录.命中失败.push('休息进行中「休息」按钮没有锁死');
+        if (!/休息中/.test(休中.提示)) 记录.文本问题.push('休息中没有「休息中… Ns」倒计时：' + 休中.提示);
+        await 后图('休息进行中');
+        await 截图('14_休息_过程时间');
+        await 小睡(4600);
+        const 休后 = await 求值(`(()=>{
+            const r = 四界.主控.取();
+            const 汇总 = 四界.角色.计算属性(r);
+            const b = document.querySelector('.修为操作 [data-操作="休息"]');
+            return { 天数: r.天数, 气血: r.气血, 蓝量: r.蓝量,
+                     血满: Math.abs(r.气血 - 汇总.气血上限) < 0.001, 蓝满: Math.abs(r.蓝量 - 汇总.蓝量上限) < 0.001,
+                     运功中: 四界.主控.运功中(), 休息可用: !!(b && !b.disabled),
+                     日志: (r.日志 || []).filter(function(l){ return l.indexOf('休息') >= 0; }).slice(0, 2) };
+        })()`);
+        步骤('休息 5 秒后', JSON.stringify(休后));
+        if (休后.天数 <= 休前.天数) 记录.文本问题.push('休息结束后没有推进天数');
+        if (!休后.血满 || !休后.蓝满) 记录.文本问题.push('休息结束后气血/蓝量没回满：' + 休后.气血 + ' / ' + 休后.蓝量);
+        if (休后.运功中) 记录.文本问题.push('休息结束后仍在运功');
+        if (!休后.休息可用) 记录.命中失败.push('休息结束后「休息」按钮仍锁着');
+        await 后图('休息结束_回满');
+        await 截图('15_休息结束_回满');
+
+        console.log('\n=== 13. v1.9.1 ⑦ 属性区：一个大框 / 两列 / 三段 / 不划线 ===');
+        await 切页('背包');
+        /* 背包页在前面几步被滚过；截图前强制回顶部，否则只拍到属性区最末一行 */
+        await 求值('(()=>{ const 滚 = document.getElementById(\'滚动区\'); 滚.scrollTop = 0; return 1; })()');
+        await 小睡(1200);
+        const 属性区 = await 求值(`(()=>{
+            const 板 = document.querySelector('#页-背包 .属性板');
+            if (!板) return { 有: false };
+            const cs = getComputedStyle(板);
+            const 段 = Array.prototype.map.call(板.querySelectorAll('.属性段'), function(e){
+                const t = e.querySelector('.属性段名');
+                return t ? t.textContent.trim() : '';
+            });
+            const 行的左 = [];
+            const 坏线 = [];
+            Array.prototype.forEach.call(板.querySelectorAll('.属性行'), function(e){
+                const s = getComputedStyle(e);
+                行的左.push(Math.round(e.getBoundingClientRect().left));
+                if (parseFloat(s.borderBottomWidth) > 0 || s.borderBottomStyle !== 'none') 坏线.push(s.borderBottomWidth + ' ' + s.borderBottomStyle);
+            });
+            const 矩形 = 板.getBoundingClientRect();
+            const 列左 = 行的左.filter(function(v, i, a){ return a.indexOf(v) === i; });
+            return {
+                有: true, 列数: cs.columnCount, 段: 段,
+                行数: 板.querySelectorAll('.属性行').length,
+                坏线: 坏线, 列左: 列左,
+                板宽: Math.round(矩形.width), 板底: Math.round(矩形.bottom),
+                文本: (板.innerText || '').replace(/ +/g, ' ').trim()
+            };
+        })()`);
+        步骤('属性区', JSON.stringify({ 列数: 属性区.列数, 段: 属性区.段, 行数: 属性区.行数, 列左: 属性区.列左, 板宽: 属性区.板宽 }));
+        if (!属性区.有) 记录.命中失败.push('背包页找不到属性大框（.属性板）');
+        else {
+            if (String(属性区.列数) !== '2') 记录.文本问题.push('属性容器不是两列：column-count=' + 属性区.列数);
+            if (属性区.列左.length !== 2) 记录.文本问题.push('属性行没排成两列（落到了 ' + 属性区.列左.length + ' 个不同 x 位置）');
+            if (属性区.坏线.length) 记录.文本问题.push('属性行还有下线：' + 属性区.坏线.join('、'));
+            if (属性区.行数 !== 10) 记录.文本问题.push('属性行数不是 10：' + 属性区.行数);
+            ['基础', '战斗', '修炼'].forEach(function (名) {
+                if (属性区.段.indexOf(名) < 0) 记录.文本问题.push('属性区缺「' + 名 + '」段标题');
+            });
+            if (属性区.文本.indexOf('%') < 0) 记录.文本问题.push('属性区看不到百分号口径：' + 属性区.文本.slice(0, 120));
+        }
+        await 检查横向溢出('背包页 390×844');
+        await 后图('背包_属性两列');
+        await 截图('16_背包_属性两列卡片');
+
+        console.log('\n=== 14. v1.9.1 回归：底栏 5 项 / 与正文不相交 / 按钮文案 4s ===');
+        const 底栏信 = await 求值(`(()=>{
+            const b = document.getElementById('底栏');
+            const 项 = Array.prototype.map.call(b.querySelectorAll('[data-页]'), function(e){ return e.dataset.页; });
+            return { 项: 项, 项数: 项.length };
+        })()`);
+        步骤('底栏页项', JSON.stringify(底栏信.项));
+        if (底栏信.项数 !== 5) 记录.文本问题.push('底栏不是 5 项（实为 ' + 底栏信.项数 + '）：' + 底栏信.项.join('/'));
+        if (底栏信.项.indexOf('委托') < 0) 记录.文本问题.push('底栏没有「委托」入口');
+
+        /* 逐个点击底栏项，确认都能切到对应页 */
+        for (const 页名 of 底栏信.项) {
+            await 求值(`(()=>{
+                const b = Array.prototype.filter.call(document.querySelectorAll('#底栏 [data-页]'), function(e){ return e.dataset.页 === '${页名}'; })[0];
+                if (b) b.click();
+                return 1;
+            })()`);
+            await 小睡(320);
+            const 切 = await 求值(`(()=>({
+                当前: 四界.界面.当前页(),
+                可见: (function(){ const e = document.getElementById('页-${页名}'); return e ? getComputedStyle(e).display !== 'none' : false; })()
+            }))()`);
+            步骤('底栏点「' + 页名 + '」', 切.当前 + ' / 页可见 ' + 切.可见);
+            if (切.当前 !== 页名) 记录.命中失败.push('底栏点「' + 页名 + '」没切过去（当前 ' + 切.当前 + '）');
+            if (!切.可见) 记录.命中失败.push('底栏点「' + 页名 + '」后 #页-' + 页名 + ' 不可见');
+        }
+
+        /* 底栏与正文矩形不相交：每页滚到底，最后一行不得跑到底栏下面 */
+        const 相交表 = await 求值(`(()=>{
+            const 滚 = document.getElementById('滚动区');
+            const 底 = document.getElementById('底栏').getBoundingClientRect();
+            const 结果 = [];
+            ['修炼', '地图', '背包', '任务', '委托', '坊市', '执事堂', '秘境', '炼丹'].forEach(function(名){
+                const 页 = document.getElementById('页-' + 名);
+                if (!页) return;
+                四界.界面.切页(名);
+                滚.scrollTop = 滚.scrollHeight;
+                let 最低 = 0;
+                Array.prototype.forEach.call(页.querySelectorAll('button, .列表项, .项, .分区标题, .属性板, .属性段'), function(e){
+                    const r = e.getBoundingClientRect();
+                    if (r.height > 0 && r.width > 0) 最低 = Math.max(最低, r.bottom);
+                });
+                结果.push({ 页: 名, 最低: Math.round(最低), 底栏顶: Math.round(底.top), 相交: 最低 > 底.top + 0.5 });
+                /* 量完把滚动位复位到顶部：否则后面切页会恢复到底部，截图只拍到末一行 */
+                滚.scrollTop = 0;
+            });
+            return 结果;
+        })()`);
+        相交表.forEach(function (行) {
+            步骤('底栏与正文（' + 行.页 + '）', '正文底 ' + 行.最低 + ' / 底栏顶 ' + 行.底栏顶);
+            if (行.相交) 记录.文本问题.push('「' + 行.页 + '」页最后一行被底栏压住：' + 行.最低 + ' > ' + 行.底栏顶);
+        });
+
+        await 切页('修炼');
+        await 小睡(200);
+        const 按钮文案 = await 求值(`(()=>{
+            const 取 = function(k){
+                const b = document.querySelector('.修为操作 [data-操作="' + k + '"]');
+                return b ? (b.textContent || '') : '';
+            };
+            return { 打坐: 取('打坐'), 闭关: 取('闭关'), 休息: 取('休息'), 秒: 四界.数据.配置.进度.现实秒 };
+        })()`);
+        步骤('行动按钮文案', JSON.stringify(按钮文案));
+        ['打坐', '闭关', '休息'].forEach(function (k) {
+            const 含 = 按钮文案[k].indexOf(按钮文案.秒 + 's') >= 0;
+            步骤(k + ' 按钮文案', 按钮文案[k]);
+            if (!含) 记录.文本问题.push('「' + k + '」按钮文案里没有「' + 按钮文案.秒 + 's」：' + 按钮文案[k]);
+        });
 
         console.log('\n=== 10. 收藏诊断信息 ===');
         const 页面状态 = await 求值(`(()=>{

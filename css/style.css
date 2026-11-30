@@ -223,14 +223,40 @@ html, body { max-width: 100%; overflow-x: hidden; }
   background: none; border: 0; cursor: pointer;
   color: var(--字弱); font-family: inherit; font-size: 13px; letter-spacing: 2px;
 }
-/* v1.7.12：背包属性面板 */
-.属性板 { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin: 4px 0 10px; }
-.属性坑 {
-  background: var(--底3); border: 1px solid var(--线); border-radius: 10px;
-  padding: 8px 10px; display: flex; flex-direction: column; gap: 2px;
+/* v1.9.1（需求⑦）：背包属性区重做——一个大框、不划线、两列纵向流式、分三段（基础/战斗/修炼）
+   为何用 column-count 而不是 flex 两列：列高自动平衢，不会因数值位数变化而一列长一列短；
+   行内只靠 flex 两端对齐，全程不用 border，避免 Android WebView 下 1px 线在缩放时发虚/抖动。 */
+.属性板 {
+  column-count: 2;
+  -webkit-column-count: 2;
+  column-gap: 18px;
+  -webkit-column-gap: 18px;
+  background: var(--底3);
+  border: 1px solid var(--线);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 4px 0 10px;
+  overflow-wrap: break-word;
 }
-.属性坑 .属性名 { font-size: 11px; color: var(--字弱); }
-.属性坑 b { font-size: 15px; color: var(--主); font-weight: 600; }
+.属性段 {
+  break-inside: avoid;
+  -webkit-column-break-inside: avoid;
+  page-break-inside: avoid;
+  padding: 2px 0 8px;
+}
+.属性段名 {
+  font-size: 11px; color: var(--字弱); letter-spacing: 1px;
+  margin: 0 0 3px; opacity: .85;
+}
+.属性行 {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; padding: 3px 0; border: 0;
+}
+.属性行名 { font-size: 12.5px; color: var(--字弱); }
+.属性行值 {
+  font-size: 14px; color: var(--主); font-weight: 600;
+  text-align: right; font-variant-numeric: tabular-nums;
+}
 
 .底栏项.当前 { color: var(--主); font-weight: 600; }
 
