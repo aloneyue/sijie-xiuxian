@@ -1234,7 +1234,7 @@
      * 为什么改成 8 个容器而不是往一个块里堆：切页签时只要切 display，
      * 页面不会重排、滚动位置也不会丢；同时满足“只渲染当前页、其他 display:none”。
      */
-    const 页名单 = ['修炼', '任务', '地图', '背包', '坊市', '执事堂', '委托', '秘境', '炼丹'];
+    const 页名单 = ['修炼', '任务', '地图', '背包', '坊市', '执事堂', '秘境', '炼丹'];
 
     function 渲染内容(我, 汇总) {
         /* v1.6.0：两段式重绘——整块重建前先把内容区压到 opacity 0，
@@ -1253,7 +1253,6 @@
             背包: function () { return 页背包(我, 汇总); },
             坊市: function () { return 页坊市(我); },
             执事堂: function () { return 页执事堂(我); },
-            委托: function () { return 页委托(我, 汇总); },
             秘境: function () { return 页秘境(我, 汇总); },
             炼丹: function () { return 页炼丹(我); }
         };
@@ -1507,12 +1506,12 @@
         return '凡';
     }
 
-    /** 当前穿戴着的装备编号表：{ 编号: 件数 }（四宫格 + 背包过滤共用） */
+    /** 当前穿戴着的实例表：{ 实例id: true }（四宫格 + 背包过滤共用） */
     function 已穿编号表(我) {
         const 表 = {};
         装备部位.forEach(function (部位) {
-            const 编号 = 我.装备 && 我.装备[部位];
-            if (编号) 表[编号] = (表[编号] || 0) + 1;
+            const id = 我.装备 && 我.装备[部位];
+            if (id) 表[id] = true;
         });
         return 表;
     }
@@ -1522,40 +1521,44 @@
         let html = '<div class="分区标题">身上装备</div>';
         html += '<div class="装备格">';
         装备部位.forEach(function (部位) {
-            const 编号 = 我.装备 ? 我.装备[部位] : '';
-            const 装 = 编号 ? 四界.数据.装备.取(编号) : null;
+            const id = 我.装备 ? 我.装备[部位] : '';
+            const 装 = id ? 四界.角色.装备表项(我, id) : null;
             html += '<button type="button" class="装备格格' + (装 ? (' 品-' + 品质类(装.品质)) : ' 空') +
                 '" data-操作="看装备" data-部位="' + 部位 + '">';
             html += '<span class="格部位">' + 部位 + '</span>';
             html += '<span class="格名">' + (装 ? 转义(装.名称) : '空') + '</span>';
-            if (装) html += '<span class="格品">' + 转义(装.品质) + '品</span>';
+            if (装) html += '<span class="格品">' + 转义(装.品质) + '品' + (装.词条 && 装.词条.length ? '·特殊' : '') + '</span>';
             html += '</button>';
         });
         html += '</div>';
         return html;
     }
 
-    /** 装备详情弹层（v1.4.3）：有装备 → 名称/品阶/部位/属性/说明 + 卸下；空位 → 一句提示 */
+    /** 装备详情弹层：有装备 → 名称/品阶/部位/属性/词条 + 卸下；空位 → 一句提示 */
     function 打开装备详情(部位) {
         const 我 = 主控.取();
-        const 编号 = 我.装备 ? 我.装备[部位] : '';
-        const 装 = 编号 ? 四界.数据.装备.取(编号) : null;
+        const id = 我.装备 ? 我.装备[部位] : '';
+        const 装 = id ? 四界.角色.装备表项(我, id) : null;
         if (!装) {
             打开弹窗(部位 + ' · 空', '<div class="卡正文">该部位没有装备</div>',
                 [{ 文字: '关闭', 主: true, 点击: 关闭弹窗 }]);
             return;
         }
         let 体 = '<div class="卡正文">';
-        体 += '<div class="详情行"><span>品阶</span><b class="品-' + 品质类(装.品质) + '">' + 转义(装.档) + '境 · ' + 转义(装.品质) + '品</b></div>';
+        体 += '<div class="详情行"><span>品阶</span><b class="品-' + 品质类(装.品质) + '">' + 转义(装.档) + '境 · ' + 转义(装.品质) + '品 · Lv' + (装.Lv || 1) + '</b></div>';
         体 += '<div class="详情行"><span>部位</span><b>' + 转义(装.部位) + '</b></div>';
         体 += '<div class="详情行"><span>属性</span><b>' + 属性文本(装.属性) + '</b></div>';
+        if (装.百分比 && 装.百分比.length) {
+            体 += '<div class="详情行"><span>百分比</span><b>' + 装.百分比.map(function (p) {
+                return 转义(p.类型) + '+' + 数值.百分比显示(p.值, 0);
+            }).join('、') + '</b></div>';
+        }
+        if (装.词条 && 装.词条.length) {
+            体 += '<div class="详情行"><span>特殊</span><b class="红">' + 装.词条.map(function (t) { return 转义(t.类型); }).join('、') + '</b></div>';
+        }
         体 += '</div>';
         if (装.说明) 体 += '<div class="项说">' + 转义(装.说明) + '</div>';
-        if (装.价格) 体 += '<div class="项说">市价 ' + 数值.格式灵石(装.价格) + '｜回收 ' + 数值.格式灵石(主控.卖出价('装备', 编号)) + '</div>';
-        const 背包同款 = 我.背包.filter(function (x) { return x.类型 === '装备' && x.编号 === 编号; })[0];
-        if (背包同款 && 背包同款.数量 > 0) {
-            体 += '<div class="项说 红">背包里另有 ' + 背包同款.数量 + ' 件同款（未穿戴的那几件，回列表处理）</div>';
-        }
+        if (装.价格) 体 += '<div class="项说">市价 ' + 数值.格式灵石(装.价格) + '｜回收 ' + 数值.格式灵石(主控.卖出价('装备', id)) + '</div>';
         打开弹窗(装.名称, 体, [
             { 文字: '卸下', 点击: function () {
                 const r = 主控.卸下(部位);
@@ -1608,39 +1611,43 @@
         html += '</div>';
         html += 身上装备格HTML(我);
 
-        /* v1.4.3：已穿戴的装备不再出现在背包列表（只做展示层过滤，背包数据一字节不动） */
-        const 已穿 = 已穿编号表(我);
-        const 装备列 = 我.背包.filter(function (x) {
-            return x.类型 === '装备' && !已穿[x.编号];
-        });
+        /* v1.4.3：已穿戴的装备不再出现在背包列表（展示层过滤）
+         * v1.14.0：改成按实例列，一件一行 */
+        const 装备列 = 四界.角色.背包装备(我).filter(function (x) { return !!x.表项; });
         html += '<div class="分区标题">背包装备</div>';
         if (!装备列.length) html += '<div class="小字">没有未穿戴的装备</div>';
         // v1.7.21：按部位→品质排序并分组
         const 部序 = { 武器: 0, 衣物: 1, 靴: 2, 饰物: 3 };
         const 品序 = { 凡: 0, 玄: 1, 地: 2, 天: 3 };
         装备列.sort(function (a, b) {
-            const A = 四界.数据.装备.取(a.编号) || {};
-            const B = 四界.数据.装备.取(b.编号) || {};
+            const A = a.表项 || {}, B = b.表项 || {};
             return ((部序[A.部位] === undefined ? 9 : 部序[A.部位]) - (部序[B.部位] === undefined ? 9 : 部序[B.部位])) ||
                 ((品序[B.品质] || 0) - (品序[A.品质] || 0));
         });
         let 上部位 = '';
-        装备列.forEach(function (项) {
-                const 装 = 四界.数据.装备.取(项.编号);
-                if (!装) return;
+        装备列.forEach(function (行) {
+                const 装 = 行.表项;
+                const id = 行.实例 ? 行.实例.id : (行.项.实例Id || 行.项.编号);
                 if (装.部位 !== 上部位) {
                     上部位 = 装.部位;
                     html += '<div class="小字 部位头">' + 转义(上部位) + '</div>';
                 }
                 const 可穿 = 我.境界阶 >= 四界.数据.配置.装备.境界档[装.档].起阶;
                 html += '<div class="列表项' + (可穿 ? '' : ' 不可用') + '">';
-                html += '<div class="项头"><span class="项名">' + 转义(装.名称) + ' ×' + 项.数量 + '</span>';
-                html += '<span class="项价">卖 ' + 数值.格式灵石(主控.卖出价('装备', 项.编号)) + '</span></div>';
+                html += '<div class="项头"><span class="项名">' + 转义(装.名称) + '（Lv' + (装.Lv || 1) + '）</span>';
+                html += '<span class="项价">卖 ' + 数值.格式灵石(主控.卖出价('装备', id)) + '</span></div>';
                 html += '<div class="项说">' + 装.档 + '境·' + 装.品质 + '品·' + 装.部位 + '｜' + 属性文本(装.属性) + '</div>';
-                if (装.说明) html += '<div class="项说">' + 转义(装.说明) + '</div>';
+                if (装.百分比 && 装.百分比.length) {
+                    html += '<div class="项说">百分比：' + 装.百分比.map(function (p) {
+                        return 转义(p.类型) + '+' + 数值.百分比显示(p.值, 0);
+                    }).join('、') + '</div>';
+                }
+                if (装.词条 && 装.词条.length) {
+                    html += '<div class="项说 红">特殊：' + 装.词条.map(function (t) { return 转义(t.类型); }).join('、') + '</div>';
+                }
                 html += '<div class="项操作">';
-                if (可穿) html += '<button class="小按钮" data-操作="穿戴" data-编号="' + 项.编号 + '">穿戴</button>';
-                html += '<button class="小按钮" data-操作="卖出" data-类型="装备" data-编号="' + 项.编号 + '">卖出</button>';
+                if (可穿) html += '<button class="小按钮" data-操作="穿戴" data-编号="' + id + '">穿戴</button>';
+                html += '<button class="小按钮" data-操作="卖出" data-类型="装备" data-编号="' + id + '">卖出</button>';
                 html += '</div></div>';
         });
 
@@ -2080,43 +2087,6 @@
     }
 
     /* ---------------- 委托页 ---------------- */
-    function 页委托(我, 汇总) {
-        const 列 = 主控.可接委托();
-        const 今日已接 = 列.length ? 列[0].今日已接 : 0;
-        const 每日上限 = 列.length ? 列[0].每日上限 : 1;
-        let html = '<div class="列表项"><div class="项说">接单先看战力门槛——境界只卡「能不能接」，战力决定胜败概率。</div>' +
-            '<div class="项说">今日委托名额：' + 今日已接 + ' / ' + 每日上限 + '（同一件差事一天只能做一次）</div>' +
-            '<div class="项说">成功率 ≈ 你的战力 ÷ 门槛 ÷ 1.6（封顶 97%、下限 45%）；失败会按卡面惩罚结算。</div></div>';
-        列.forEach(function (项) {
-            const 委 = 项.委托;
-            html += '<div class="列表项' + (项.可接 ? '' : ' 不可用') + '">';
-            html += '<div class="项头"><span class="项名">' + 转义(委.标题) + '</span>';
-            html += '<span class="小字">' + 转义(委.类型) + '</span></div>';
-            html += '<div class="项说">' + 转义(委.发布方) + '｜耗时 ' + 委.耗时 + ' 天</div>';
-            html += '<div class="项说">门槛：' + 委.境界门槛 + '｜战力 ' + 委.战力门槛 + '（你 ' + 数值.格式数值(项.战力) + '）</div>';
-            html += '<div class="项说">报酬：灵石 ' + 数值.格式灵石(委.灵石) + '｜贡献 ' + 委.贡献点 +
-                (委.物品奖励.length ? '｜' + 委.物品奖励.map(function (p) { return p.名称 + '×' + p.数量; }).join('、') : '') + '</div>';
-            if (委.需要物品.length) {
-                html += '<div class="项说 红">需交付：' + 委.需要物品.map(function (p) {
-                    return p.名称 + '×' + p.数量 + '（有 ' + 四界.角色.查物品数量(我, p.类型, p.编号) + '）';
-                }).join('、') + '</div>';
-            }
-            if (委.好感奖励.length) {
-                html += '<div class="项说">好感：' + 委.好感奖励.map(function (g) { return g.姓名 + (g.值 > 0 ? '+' : '') + g.值; }).join('；') + '</div>';
-            }
-            html += '<div class="项说">失败惩罚：' + 转义(委.失败惩罚) + '</div>';
-            html += '<div class="项说">' + 转义(委.备注) + '</div>';
-            const 成功率 = 委.战力门槛 > 0 ? Math.max(0.45, Math.min(0.97, 项.战力 / 委.战力门槛 / 1.6)) : 1;
-            html += '<div class="项说">预估成功率 ' + 数值.百分比显示(成功率) + '</div>';
-            if (!项.今日没做过) html += '<div class="项说 红">今天已经做过这件</div>';
-            if (!项.还有名额) html += '<div class="项说 红">今日名额已用完</div>';
-            html += '<div class="项操作">';
-            html += '<button class="小按钮" data-操作="交委托" data-编号="' + 委.编号 + '"' + (项.可接 ? '' : ' disabled') + '>接下并完成</button>';
-            html += '</div></div>';
-        });
-        return html;
-    }
-
     /* ---------------- 秘境页 ---------------- */
     function 页秘境(我) {
         const 状态 = 我.秘境;
@@ -2244,19 +2214,37 @@
             html += '<div class="项操作"><button class="小按钮" data-操作="炼丹" data-编号="' + 方.编号 + '"' + (项.材料够 ? '' : ' disabled') + '>开炉</button></div>';
             html += '</div>';
         });
-        /* v1.13.0：锻造（复用炼丹页，不新增页签） */
+        /* v1.13.0：锻造（复用炼丹页，不新增页签）
+         * v1.14.0：文案改成玩家能看懂的（标题写 Lv 段 + 成功率，副行写可产出部位，
+         *   材料不够时直接写去哪里拿）*/
         html += '<div class="分区标题">锻造</div>';
-        html += '<div class="列表项"><div class="项说">失败材料全损。成品从装备清单里按 Lv 段随机抽取（属性就是设计稿区间里的随机点）。</div></div>';
+        html += '<div class="列表项"><div class="项说">失败材料全损。成品从装备清单里按 Lv 段随机抽取（属性在设计稿区间内随机）。</div></div>';
         (主控.可锻造 ? 主控.可锻造() : []).forEach(function (项) {
             const 方 = 项.配方;
+            /* 可产出的部位：看该 Lv 段里都有哪些部位 */
+            const 部位们 = [];
+            (四界.数据.装备.清单 || []).forEach(function (e) {
+                if (!(e.Lv >= 方.Lv低 && e.Lv <= 方.Lv高)) return;
+                if (方.强力 && !/^E-8/.test(e.编号)) return;
+                if (!方.强力 && /^E-8/.test(e.编号)) return;
+                if (部位们.indexOf(e.部位) < 0) 部位们.push(e.部位);
+            });
+            const 序 = { 武器: 0, 衣物: 1, 靴: 2, 饰物: 3 };
+            const 位序 = function (k) { return 序[k] === undefined ? 9 : 序[k]; };
+            部位们.sort(function (a, b) { return 位序(a) - 位序(b); });
             html += '<div class="列表项' + (项.材料够 ? '' : ' 不可用') + '">';
-            html += '<div class="项头"><span class="项名">' + 转义(方.说明) + '</span>';
+            html += '<div class="项头"><span class="项名">锻造 · Lv ' + 方.Lv低 + '—' + 方.Lv高 + '</span>';
             html += '<span class="项价">成功率 ' + 数值.百分比显示(方.成功率, 0) + '</span></div>';
+            html += '<div class="项说">可产出：' + (部位们.length ? 部位们.join(' / ') : '（本段无成品）') +
+                '（属性在设计稿区间内随机' + (方.强力 ? '，必带一条特殊词条' : '') + '）</div>';
             html += '<div class="项说">材料：' + 方.材料.map(function (m) {
                 const 有 = 四界.角色.查物品数量(我, '材料', m[0]);
-                return 四界.角色.物品名称('材料', m[0]) + '×' + m[1] + '（有 ' + 有 + '）';
+                const 材 = 四界.数据.材料.取(m[0]);
+                const 名 = 材 ? 材.名称 : m[0];
+                return 名 + '（有 ' + 有 + '/' + m[1] + '）' + (有 >= m[1] ? '' : '→ ' + 转义((材 && 材.产地) || '?') + '获取');
             }).join('、') + '</div>';
-            html += '<div class="项操作"><button class="小按钮" data-操作="锻造" data-编号="' + 方.编号 + '"' + (项.材料够 ? '' : ' disabled') + '>开炉锻造</button></div>';
+            html += '<div class="项操作"><button class="小按钮" data-操作="锻造" data-编号="' + 方.编号 + '"' + (项.材料够 ? '' : ' disabled') + '>' +
+                (项.材料够 ? '开炉锻造' : '材料不足') + '</button></div>';
             html += '</div>';
         });
         return html;
