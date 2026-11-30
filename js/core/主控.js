@@ -1648,11 +1648,18 @@
     function 探险凡品装备(我) {
         const 表 = (四界.数据.装备 && 四界.数据.装备.清单) || [];
         const 序 = ['练气', '筑基', '金丹', '元婴'];
+        const 品序 = ['凡', '玄', '地', '天'];
         let 起 = 序.indexOf(四界.数据.境界.取(我.境界阶).大境界);
         if (起 < 0) 起 = 0;
+        /* v1.12.0：125 件表里金丹/元婴根本没有凡品（按设计稿都是玄/地），
+         * 所以不能写死「品质 === '凡'」——改成「本段能拿到的最低品质」。*/
         for (let i = 起; i >= 0; i--) {
-            const 池 = 表.filter(function (e) { return e.档 === 序[i] && e.品质 === '凡'; });
-            if (池.length) return 池[Math.floor(Math.random() * 池.length)];
+            const 本段 = 表.filter(function (e) { return e.档 === 序[i]; });
+            if (!本段.length) continue;
+            for (let k = 0; k < 品序.length; k++) {
+                const 池 = 本段.filter(function (e) { return e.品质 === 品序[k]; });
+                if (池.length) return 池[Math.floor(Math.random() * 池.length)];
+            }
         }
         return null;
     }
