@@ -1109,7 +1109,15 @@
         html += '<div class="存档槽列表">';
         表.forEach(function (s) { html += 槽行HTML(s); });
         html += '</div>';
-        打开弹窗('存档', html, [{ 文字: '关闭', 主: true, 点击: 关闭弹窗 }]);
+        打开弹窗('存档', html, [
+            { 文字: '重开', 点击: function () {
+                打开弹窗('重开', '<div class="卡正文">重开会清空当前这一局，确定？</div>', [
+                    { 文字: '取消', 点击: 打开存档面板 },
+                    { 文字: '确定重开', 主: true, 点击: 重开 }
+                ]);
+            } },
+            { 文字: '关闭', 主: true, 点击: 关闭弹窗 }
+        ]);
         const 体 = $('弹窗体');
         体.onclick = function (e) {
             const 钮 = e.target && e.target.closest ? e.target.closest('[data-操作]') : null;
