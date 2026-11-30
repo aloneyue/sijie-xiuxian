@@ -828,10 +828,14 @@ html, body { max-width: 100%; overflow-x: hidden; }
 /* ---------------- 战斗 ---------------- */
 .战斗区 { display: flex; flex-direction: column; gap: 10px; }
 .战斗双方 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* v1.11.0 ⑬：三人（我 / 队友 / 敌）时排成三列；宫屏仍回单列 */
+.战斗双方.三人 { grid-template-columns: 1fr 1fr 1fr; }
 .战斗卡 {
   background: var(--底3); border-radius: 8px; padding: 10px;
 }
 .战斗卡.敌 { border: 1px solid #5a3434; }
+/* 队友卡：偏绿一点，跟「我」和「敌」一眼分得开 */
+.战斗卡.队友 { border: 1px solid #33543f; }
 .战斗名 { font-size: 13px; color: var(--字弱); margin-bottom: 6px; }
 .战斗卡 .条 { height: 16px; margin-bottom: 4px; }
 .战斗卡 .条字 { font-size: 11px; }
