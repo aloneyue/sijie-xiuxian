@@ -878,11 +878,11 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
 .调试开关 {
   /* v1.4.2：默认半透明，避免压住正文；悬停/按下才变实。
      默认由 配置.调试面板.显示 控制是否渲染（正式包不显示）。 */
-  position: fixed; right: 10px; bottom: 16px;
+  position: fixed; right: 10px; bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   background: #222833; border: 1px solid #3d4a5c; color: var(--字弱);
   border-radius: 50%; width: 34px; height: 34px; font-size: 11px;
-  cursor: pointer; z-index: 59; font-family: inherit;
-  opacity: .35; transition: opacity .2s ease;
+  cursor: pointer; z-index: 950; font-family: inherit;
+  opacity: .55; transition: opacity .2s ease;
 }
 .调试开关:hover, .调试开关:active, .调试开关:focus { opacity: 1; }
 
