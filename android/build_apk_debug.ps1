@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 
 $Root      = 'D:\mingyue\四界演示版'
 $Src       = Join-Path $Root 'android'
-$Build     = 'D:\android-build\sijie-debug'
+$Build     = 'D:\android-build-debug\sijie'
 $Toolchain = 'D:\android-toolchain'
 $DebugHtml = Join-Path $Root 'dist\四界_调试版.html'
 $Gradle    = Join-Path $Toolchain 'gradle-8.9\bin\gradle.bat'
@@ -32,9 +32,11 @@ $t = [regex]::Replace($t, 'versionName\s+"[^"]*"', 'versionName "' + ((Select-St
 Write-Host '[3/4] 烤入调试版单文件'
 New-Item -ItemType Directory -Force -Path (Join-Path $Build 'app\src\main\assets\www') | Out-Null
 Copy-Item $DebugHtml (Join-Path $Build 'app\src\main\assets\www\index.html') -Force
-# build.gradle 的 syncGameHtml 会按 projectDir 相对找 ../../dist/四界.html，这里镜像一份调试版过去
-$MirrorDist = Join-Path (Split-Path -Parent $Build) 'dist-debug'
+# build.gradle 的 syncGameHtml 在 preBuild 时会把 <projectDir>/../../dist/四界.html 拷到 assets，
+# 所以镜像目录里必须放调试版，否则会被正式版覆盖（踩过的坑）
+$MirrorDist = Join-Path (Split-Path -Parent $Build) 'dist'
 New-Item -ItemType Directory -Force -Path $MirrorDist | Out-Null
+Copy-Item $DebugHtml (Join-Path $MirrorDist '四界.html') -Force
 
 Write-Host '[4/4] 编译'
 Push-Location $Build
