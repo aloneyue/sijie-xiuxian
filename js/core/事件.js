@@ -181,13 +181,15 @@
         const 大境 = 四界.数据.境界.取(角色.境界阶).大境界;
         const 候选 = 四界.数据.事件卡.列表.filter(function (卡) {
             if (!卡.隐藏) return false;
-            if (卡.段 !== 大境) return false;
+            /* v1.10.0：段 写「任意」的隐藏卡在任何大境界都可能碰上（十无道人这种） */
+            if (卡.段 !== 大境 && 卡.段 !== '任意') return false;
             if (卡.限次 && 角色.已用事件.indexOf(卡.编号) >= 0) return false;
             if (卡.境界 && (角色.境界阶 < 卡.境界[0] || 角色.境界阶 > 卡.境界[1])) return false;
             return true;
         });
         if (!候选.length) return null;
-        return Math.random() < 概率 ? 候选[0] : null;
+        /* 同一段有多张隐藏卡时随机取一张（之前写 候选[0]，后加的卡永远轮不到） */
+        return Math.random() < 概率 ? 候选[Math.floor(Math.random() * 候选.length)] : null;
     }
 
     /* 带符号的数值文本：负值用 − ，避免「气血 10」看不出是扣 */

@@ -281,10 +281,24 @@ html, body { max-width: 100%; overflow-x: hidden; }
   color: var(--主); border-color: var(--主);
   box-shadow: 0 0 0 1px rgba(127, 180, 216, .2), 0 4px 14px rgba(127, 180, 216, .15);
 }
-.修为操作 .按钮副 { display: none; }   /* 圆团里放不下副文案 */
+/* v1.10.0：把「现实 4s」还给玩家
+ * 之前 .按钮副 在这里被 display:none 掉（圆团放不下），结果按钮里明明写了耗时，
+ * 玩家一个字也看不到。现在改成上下两行：主标题 + 副行（时间/现实秒），
+ * 高度从固定 52px 改为 min-height，副行自然把按钮撑高。
+ */
+.修为操作 .按钮 {
+  flex-direction: column; height: auto; min-height: 52px;
+  padding: 6px 4px; gap: 1px;
+}
+.修为操作 .按钮副 {
+  display: block; font-size: 9.5px; line-height: 1.25; letter-spacing: 0;
+  color: var(--字弱); font-weight: 400; margin-top: 1px; text-align: center;
+  white-space: normal;
+}
+.修为操作 .按钮:disabled .按钮副 { color: var(--字弱); opacity: .9; }
 @media (max-width: 480px) {
   .修为操作 { gap: 8px; }
-  .修为操作 .按钮 { flex: 1 1 0; width: auto; height: 46px; padding: 0 4px; font-size: 12.5px; }
+  .修为操作 .按钮 { flex: 1 1 0; width: auto; min-height: 46px; height: auto; padding: 4px 3px; font-size: 12.5px; }
 }
 
 /* v1.7.8：底部中间的圆形菜单钮 */

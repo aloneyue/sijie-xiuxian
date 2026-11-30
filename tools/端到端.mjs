@@ -1195,7 +1195,8 @@ async function 弹窗状态() {
         const 态49 = await 求值(设破(2, 0.499));
         步骤('道行 49.9%', JSON.stringify(态49));
         if (!态49.禁用) 记录.命中失败.push('道行 49.9% 时突破按钮应禁用');
-        /* v1.9.0：窄屏把「按钮副」隐藏了，innerText/textContent 取不全——改断数据与主标题 */
+        /* v1.10.0：副行已恢复可见（不再 display:none），但这里仍只断主标题，
+         * 避免副行文案日后微调造成误报；副行能不能看见由上面的「按钮副行可见性」专段验 */
         if (态49.解锁 !== false) 记录.文本问题.push('49.9% 时强行突破竟然已解锁');
         if (态49.禁用 !== true) 记录.命中失败.push('49.9% 时突破按钮没有禁用');
         if (态49.文案.indexOf('突破') < 0) 记录.文本问题.push('49.9% 时按钮主标题不对：' + 态49.文案);
@@ -1931,6 +1932,34 @@ async function 弹窗状态() {
             const 含 = 按钮文案[k].indexOf(按钮文案.秒 + 's') >= 0;
             步骤(k + ' 按钮文案', 按钮文案[k]);
             if (!含) 记录.文本问题.push('「' + k + '」按钮文案里没有「' + 按钮文案.秒 + 's」：' + 按钮文案[k]);
+        });
+
+        /* v1.10.0：光在 textContent 里有不算数——必须是「看得见」（副行没被 CSS 藏掉，
+         * 且 innerText 能读到），否则就是上一版的状态：写了 4s，玩家一个字看不到。
+         */
+        const 可见性 = await 求值(`(()=>{
+            const 取 = function(k){ return document.querySelector('.修为操作 [data-操作="' + k + '"]'); };
+            const 看 = function(k){
+                const b = 取(k);
+                if (!b) return { 无: true };
+                const 副 = b.querySelector('.按钮副');
+                return {
+                    副显: 副 ? getComputedStyle(副).display : 'none',
+                    行高: Math.round(b.getBoundingClientRect().height),
+                    可见字: String(b.innerText || '').replace(/\\s+/g, '')
+                };
+            };
+            return { 打坐: 看('打坐'), 闭关: 看('闭关'), 休息: 看('休息') };
+        })()`);
+        步骤('按钮副行可见性', JSON.stringify(可见性));
+        ['打坐', '闭关', '休息'].forEach(function (k) {
+            const 项 = 可见性[k] || {};
+            if (项.副显 === 'none' || 项.副显 === undefined) {
+                记录.文本问题.push('「' + k + '」按钮的副行被隐藏（display=' + 项.副显 + '）——玩家看不到现实秒数');
+            }
+            const 有秒 = (项.可见字 || '').indexOf('现实' + 按钮文案.秒 + 's') >= 0;
+            if (!有秒) 记录.文本问题.push('「' + k + '」按钮 innerText 里读不到「现实 ' + 按钮文案.秒 + 's」：' + 项.可见字);
+            if (!(项.行高 > 0)) 记录.文本问题.push('「' + k + '」按钮高度为 0（副行没被布局进去）');
         });
 
         console.log('\n=== 10. 收藏诊断信息 ===');
