@@ -50,7 +50,8 @@
         return {
             气血: (配.气血 === undefined ? 50 : 配.气血) * k,
             精神: (配.精神 === undefined ? 50 : 配.精神) * k,
-            心气: (配.心气 === undefined ? 50 : 配.心气) * k
+            悟性: (配.悟性 === undefined ? 50 : 配.悟性) * k,
+            根骨: (配.根骨 === undefined ? 50 : 配.根骨) * k
         };
     }
 

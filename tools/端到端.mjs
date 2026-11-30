@@ -643,14 +643,17 @@ async function 弹窗状态() {
         步骤('调试按钮默认态', JSON.stringify(调试默认));
         if (调试默认.存在 && 调试默认.可显示) 记录.文本问题.push('正式包不应渲染调试按钮，但它仍然可见');
         const 调试启用 = await 求值(`(()=>{
-            四界.数据.配置.调试面板.显示 = true;
+            // v1.12.0：面板改为「开关打开时动态注入」——要先打开开关再初始化，才能拿到节点
+            四界.数据.配置.调试模式 = true;
+            四界.调试面板.初始化();
             四界.界面.渲染();
             const b = document.getElementById('调试开关');
+            if (!b) return { display: 'none', opacity: 0, 高: 0, 缺节点: true };
             const r = b.getBoundingClientRect();
             return { display: getComputedStyle(b).display, opacity: parseFloat(getComputedStyle(b).opacity), 高: Math.round(r.height) };
         })()`);
         步骤('调试按钮启用后', JSON.stringify(调试启用));
-        if (调试启用.display === 'none') 记录.文本问题.push('把 配置.调试面板.显示 打开后按钮仍不显示');
+        if (调试启用.display === 'none') 记录.文本问题.push('把 配置.调试模式 打开后按钮仍不显示');
         if (!(调试启用.opacity < 0.5)) 记录.文本问题.push('调试按钮默认不够半透明：opacity ' + 调试启用.opacity);
         // 与正文矩形相交检测
         const 相交 = await 求值(`(()=>{
@@ -665,7 +668,7 @@ async function 弹窗状态() {
         })()`);
         步骤('调试按钮与正文相交（启用态）', JSON.stringify(相交));
         // 正式包恢复默认
-        await 求值(`(()=>{ 四界.数据.配置.调试面板.显示 = false; 四界.界面.渲染(); return 1; })()`);
+        await 求值(`(()=>{ 四界.数据.配置.调试模式 = false; 四界.界面.渲染(); return 1; })()`);
         await 切页('修炼');
         await 后图('修练页_无调试遮挡');
 
@@ -1856,7 +1859,7 @@ async function 弹窗状态() {
             if (String(属性区.列数) !== '2') 记录.文本问题.push('属性容器不是两列：column-count=' + 属性区.列数);
             if (属性区.列左.length !== 2) 记录.文本问题.push('属性行没排成两列（落到了 ' + 属性区.列左.length + ' 个不同 x 位置）');
             if (属性区.坏线.length) 记录.文本问题.push('属性行还有下线：' + 属性区.坏线.join('、'));
-            if (属性区.行数 !== 11) 记录.文本问题.push('属性行数不是 11：' + 属性区.行数);
+            if (属性区.行数 !== 15) 记录.文本问题.push('属性行数不是 15：' + 属性区.行数);
             ['基础', '战斗', '修炼'].forEach(function (名) {
                 if (属性区.段.indexOf(名) < 0) 记录.文本问题.push('属性区缺「' + 名 + '」段标题');
             });
