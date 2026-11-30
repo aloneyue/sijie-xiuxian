@@ -2215,27 +2215,25 @@
             html += '</div>';
         });
         /* v1.13.0：锻造（复用炼丹页，不新增页签）
-         * v1.14.0：文案改成玩家能看懂的（标题写 Lv 段 + 成功率，副行写可产出部位，
-         *   材料不够时直接写去哪里拿）*/
+         * v1.14.0：文案改成玩家能看懂的（标题写 Lv 段 + 成功率，材料不够写去哪拿）
+         * v1.15.0：按部位拆配方 —— 按「段」分组，每组 4 张卡（武器/衣物/靴/饰物）
+         */
         html += '<div class="分区标题">锻造</div>';
-        html += '<div class="列表项"><div class="项说">失败材料全损。成品从装备清单里按 Lv 段随机抽取（属性在设计稿区间内随机）。</div></div>';
-        (主控.可锻造 ? 主控.可锻造() : []).forEach(function (项) {
+        html += '<div class="列表项"><div class="项说">失败材料全损。每个部位有自己的配方，做武器就出武器。</div></div>';
+        const 锻造列 = 主控.可锻造 ? 主控.可锻造() : [];
+        const 段名 = function (低) { return 低 <= 10 ? '练气' : (低 <= 20 ? '筑基' : (低 <= 30 ? '金丹' : '元婴')); };
+        let 上段 = '';
+        锻造列.forEach(function (项) {
             const 方 = 项.配方;
-            /* 可产出的部位：看该 Lv 段里都有哪些部位 */
-            const 部位们 = [];
-            (四界.数据.装备.清单 || []).forEach(function (e) {
-                if (!(e.Lv >= 方.Lv低 && e.Lv <= 方.Lv高)) return;
-                if (方.强力 && !/^E-8/.test(e.编号)) return;
-                if (!方.强力 && /^E-8/.test(e.编号)) return;
-                if (部位们.indexOf(e.部位) < 0) 部位们.push(e.部位);
-            });
-            const 序 = { 武器: 0, 衣物: 1, 靴: 2, 饰物: 3 };
-            const 位序 = function (k) { return 序[k] === undefined ? 9 : 序[k]; };
-            部位们.sort(function (a, b) { return 位序(a) - 位序(b); });
+            const 段 = 段名(方.Lv低) + (方.强力 ? ' · 强力' : '');
+            if (段 !== 上段) {
+                上段 = 段;
+                html += '<div class="小字 部位头">' + 段 + ' · Lv ' + 方.Lv低 + '—' + 方.Lv高 + '</div>';
+            }
             html += '<div class="列表项' + (项.材料够 ? '' : ' 不可用') + '">';
-            html += '<div class="项头"><span class="项名">锻造 · Lv ' + 方.Lv低 + '—' + 方.Lv高 + '</span>';
+            html += '<div class="项头"><span class="项名">锻造 · ' + 转义(方.部位) + '（Lv ' + 方.Lv低 + '—' + 方.Lv高 + '）</span>';
             html += '<span class="项价">成功率 ' + 数值.百分比显示(方.成功率, 0) + '</span></div>';
-            html += '<div class="项说">可产出：' + (部位们.length ? 部位们.join(' / ') : '（本段无成品）') +
+            html += '<div class="项说">可产出：' + 转义(方.部位) +
                 '（属性在设计稿区间内随机' + (方.强力 ? '，必带一条特殊词条' : '') + '）</div>';
             html += '<div class="项说">材料：' + 方.材料.map(function (m) {
                 const 有 = 四界.角色.查物品数量(我, '材料', m[0]);
