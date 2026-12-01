@@ -887,6 +887,19 @@
         return id;
     }
 
+    /** v1.24.0：抽一条主词条（每个部位有自己的候选池，数值 ×1.25，直接并进属性） */
+    function 抽主词条(清单项, 属性) {
+        const 池 = ((配置.装备 && 配置.装备.主词条池) || {})[清单项.部位];
+        if (!池 || !池.length) return null;
+        const 键 = 池[Math.floor(Math.random() * 池.length)];
+        const 实键 = (键 === '破防力') ? '武器伤害' : 键;
+        const 基 = (属性 && 属性[实键]) || 0;
+        if (!基) return null;
+        const 增 = Math.round(基 * 0.25 * 100) / 100;
+        属性[实键] = Math.round((基 + 增) * 100) / 100;
+        return { 类型: 实键, 值: 增, 总: 属性[实键] };
+    }
+
     /** 按清单条目造一个实例；覆盖参数用于锻造时的随机属性 */
     function 造实例(角色, 清单项, 选项) {
         if (!清单项) return null;
