@@ -241,6 +241,11 @@ const 页修文 = await 执行(`(document.getElementById('页-修炼')||{}).inne
 断言式检查(/本阶已修 <b>\d+\/\d+ 次<\/b>/.test(页修文), '本阶修炼给「已修 N/M 次」', 页修文.slice(0, 0));
 /* ⑦ 任务卡四件套 */
 断言式检查(/任务牌|任务进度项|奖励预览|徒儿这就去/.test(页修文), '主线卡四件套（牌位/进度/奖励/口吻）', '');
+/* ② 打坐按钮（v1.19.1：回到原来那排五个） */
+const 行动钮数 = await 执行(`document.querySelectorAll('.修为操作 .按钮').length`);
+const 有大圆钮 = await 执行(`!!document.querySelector('.主圆钮')`);
+断言式检查(行动钮数 === 5 && !有大圆钮, '行动区是五个等宽按钮（不再是大圆钮）', 行动钮数 + ' 个 / 圆钮 ' + 有大圆钮);
+
 /* ⑧ 地图牌坊 */
 await 执行(`document.querySelector('[data-页="地图"]').click()`);
 const 地图文 = await 执行(`(document.getElementById('页-地图')||{}).innerHTML || ''`);
