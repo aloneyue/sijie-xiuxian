@@ -115,7 +115,7 @@ const 头 = (s) => console.log('\n' + '='.repeat(58) + '\n' + s + '\n' + '='.rep
     (D.地图.地点 || []).forEach(d => (d.产出 || []).forEach(m => 记(m)));
     const 孤儿 = 材.filter(m => !用到[m.编号] && !用到[m.名称]);
     console.log('材料 ' + 材.length + ' 种｜被引用 ' + (材.length - 孤儿.length) + '｜孤儿 ' + 孤儿.length);
-    if (孤儿.length) console.log('孤儿：' + 孤儿.slice(0, 14).map(m => m.名称).join('、'));
+    if (孤儿.length) console.log('孤儿：' + 孤儿.map(m => m.名称).join('、'));
 }
 
 /* 五、地点 */
@@ -130,6 +130,7 @@ const 头 = (s) => console.log('\n' + '='.repeat(58) + '\n' + s + '\n' + '='.rep
         if (!(d.产出 && d.产出.length)) 无产出++;
     });
     console.log('地点 ' + 列.length + '｜区域：' + JSON.stringify(区) + '｜类型：' + JSON.stringify(型) + '｜无产出：' + 无产出);
+    console.log('无产出地点：' + 列.filter(d => !(d.产出 && d.产出.length)).map(d => d.名).join('、'));
 }
 
 /* 六、敌人 */
@@ -143,6 +144,7 @@ const 头 = (s) => console.log('\n' + '='.repeat(58) + '\n' + s + '\n' + '='.rep
         else e.特性.forEach(t => { const k = t.类型 || t; 特[k] = (特[k] || 0) + 1; });
     });
     console.log('敌人 ' + 列.length + '｜无特性 ' + 无 + '｜特性种类 ' + Object.keys(特).length);
+    console.log('无特性敌人：' + 列.filter(e => !(e.特性 && e.特性.length)).map(e => e.名称 || e.名).join('、'));
     console.log('特性：' + JSON.stringify(特));
 }
 
