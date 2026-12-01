@@ -510,7 +510,7 @@
 
         /* v1.30.0：天时加成（每局随机，不是职业） */
         try {
-            const 天 = (配置.天时 || []).filter(function (x) { return x.名 === 角色.天时; })[0];
+            const 天 = (配置.命格 || []).filter(function (x) { return x.名 === 角色.命格; })[0];
             if (天) {
                 (天.加成 || []).forEach(function (b) {
                     if (百分比[b.类型] !== undefined) 百分比[b.类型] += b.值;
