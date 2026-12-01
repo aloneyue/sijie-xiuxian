@@ -46,9 +46,13 @@
       <div id="资质说明" class="属性提示"></div>
       <!-- v1.29.0：传承点（多周目） -->
       <div id="传承行" class="传承行"></div>
-      <!-- v1.31.0：天命命格三选一（有增益也有减益） -->
+      <!-- v1.36.0：命格（标准=随机三选一可重抽三次；自定义=九张全给） -->
       <div class="表单行 命格行">
-        <label>天命（生来带的，有得有失）</label>
+        <label>天命（标准：随机三张，可重抽 3 次；自定义：九张全开）</label>
+        <div class="命格模式行">
+          <button type="button" id="命格模式钮" class="小按钮">切换：自定义模式</button>
+          <span id="重抽剩" class="小字"></span>
+        </div>
         <div id="命格选择" class="命格选择"></div>
         <div id="命格说明" class="属性提示"></div>
       </div>

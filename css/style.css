@@ -1320,3 +1320,5 @@ body {
 .命格钮 .益 { font-style: normal; color: #3f7a52; }
 .命格钮 .损 { font-style: normal; color: #a8322a; }
 .命格钮 .命格小字 { line-height: 1.5; }
+/* v1.36.0：命格模式行 */
+.命格模式行 { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }

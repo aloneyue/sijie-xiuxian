@@ -741,9 +741,11 @@
         刷新步按钮();
     }
 
-    /* v1.35.0：开局随机抽 3 个命格供选（带权重：天纵之资极稀） */
+    /* v1.36.0：标准模式（随机三张，重抽 3 次）/ 自定义模式（九张全给） */
     let 本局命格列 = [];
     let 已选命格 = '';
+    let 命格自定义 = false;
+    let 命格重抽剩 = 3;
     function 抽三个命格() {
         const 全 = (四界.数据.配置.命格 || []).slice();
         const 出 = [];
@@ -763,12 +765,24 @@
     function 渲染命格(重抽) {
         const 框 = $('命格选择');
         if (!框) return;
-        if (重抽 || !本局命格列.length) {
+        const 全列 = 四界.数据.配置.命格 || [];
+        if (命格自定义) {
+            本局命格列 = 全列.slice();
+            if (!已选命格) 已选命格 = 本局命格列[0] ? 本局命格列[0].名 : '';
+        } else if (重抽 || !本局命格列.length) {
+            if (重抽) {
+                if (命格重抽剩 <= 0) return;
+                命格重抽剩--;
+            }
             本局命格列 = 抽三个命格();
             if (!已选命格 || 本局命格列.every(function (x) { return x.名 !== 已选命格; })) {
                 已选命格 = 本局命格列.length ? 本局命格列[0].名 : '';
             }
         }
+        const 剩 = $('重抽剩');
+        if (剩) 剩.textContent = 命格自定义 ? '自定义模式：九张全开' : ('本局可重抽 ' + 命格重抽剩 + ' / 3 次');
+        const 模 = $('命格模式钮');
+        if (模) 模.textContent = 命格自定义 ? '切换：标准模式' : '切换：自定义模式';
         const 列 = 四界.数据.配置.命格 || [];
         框.innerHTML = 本局命格列.map(function (x) {
             const 益 = (x.加成 || []).filter(function (b) { return b.值 > 0; }).map(function (b) {
@@ -787,14 +801,15 @@
         const 说 = $('命格说明');
         if (说) {
             const 当 = 本局命格列.filter(function (x) { return x.名 === 已选命格; })[0];
-            说.innerHTML = 当 ? ('已选：<b>' + 转义(当.名) + '</b>　' + 转义(当.说明) +
-                '　<a href="javascript:void 0" data-重抽="1">重抽（本局只能选三个）</a>') : '';
+            说.innerHTML = (当 ? ('已选：<b>' + 转义(当.名) + '</b>　' + 转义(当.说明)) : '') +
+                (命格自定义 ? '' : '　<a href="javascript:void 0" data-重抽="1">重抽（剩 ' + 命格重抽剩 + ' 次）</a>');
         }
     }
-    /* 命格卡片点击 / 重抽 */
+    /* 命格卡片点击 / 重抽 / 切换模式 */
     document.addEventListener('click', function (e) {
         if (!e.target || !e.target.closest) return;
         if (e.target.closest('[data-重抽]')) { e.preventDefault(); 渲染命格(true); return; }
+        if (e.target.closest('#命格模式钮')) { 命格自定义 = !命格自定义; 渲染命格(); return; }
         const b = e.target.closest('[data-命格]');
         if (!b) return;
         已选命格 = b.dataset.命格;
