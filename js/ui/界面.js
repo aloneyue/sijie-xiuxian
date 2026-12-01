@@ -1661,7 +1661,7 @@
                 if (装.词条 && 装.词条.length) {
                     html += '<span class="格述 红">特殊：' + 装.词条.map(function (t) { return 转义(t.类型); }).join('、') + '</span>';
                 } else if (装.说明) {
-                    html += '<span class="格述 淡">' + 转义(String(装.说明).replace(/\s*\|\s*Lv\s*\d+\s*$/, '')) + '</span>';
+                    html += '<span class="格述 淡">' + 转义(String(装.说明).replace(/\s*[｜|]\s*Lv\s*\d+\s*$/, '')) + '</span>';
                 }
             } else {
                 html += '<span class="格述 淡">这一格还空着 —— 去坊市买、去锻造做，或打怪掉一件</span>';
