@@ -14,8 +14,8 @@ android {
         applicationId "com.sijie.demo"
         minSdk 21          // 21 = Android 5.0；v1.1 下调以覆盖老机（WebView 版本才是真门槛）
         targetSdk 34
-        versionCode 40
-        versionName "1.32.0"
+        versionCode 41
+        versionName "1.33.0"
     }
 
     buildTypes {
