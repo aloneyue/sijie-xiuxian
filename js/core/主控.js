@@ -1920,7 +1920,18 @@
         const 检查 = 可行动(); if (!检查.可以) return { 成功: false, 消息: 检查.消息 };
         const 方 = (配置.锻造 && 配置.锻造.配方 || []).filter(function (x) { return x.编号 === 编号; })[0];
         if (!方) return { 成功: false, 消息: '没有这个配方' };
-        const 缺 = 方.材料.filter(function (m) { return 四界.角色.查物品数量(我, '材料', m[0]) < m[1]; });
+        /* v1.51.0：按装备强度（段）加难度——段越高，材料倍率越大、成功率越低 */
+        const 段倍 = (function (n) {
+            const 表 = (配置.锻造 && 配置.锻造.段材料倍率) || { 1: 1, 11: 2, 21: 3, 31: 4, 41: 5 };
+            const 低 = (n || 1);
+            if (低 >= 41) return 表[41] || 5;
+            if (低 >= 31) return 表[31] || 4;
+            if (低 >= 21) return 表[21] || 3;
+            if (低 >= 11) return 表[11] || 2;
+            return 表[1] || 1;
+        })(方.Lv低);
+        const 实需 = 方.材料.map(function (m) { return [m[0], m[1] * 段倍]; });
+        const 缺 = 实需.filter(function (m) { return 四界.角色.查物品数量(我, '材料', m[0]) < m[1]; });
         if (缺.length) {
             return { 成功: false, 消息: '材料不够：' + 缺.map(function (m) {
                 return 四界.角色.物品名称('材料', m[0]) + '×' + m[1];
@@ -1930,9 +1941,10 @@
         if (!元.可以) { 日志(元.消息); return { 成功: false, 消息: 元.消息 }; }
         四界.角色.推进天数(我, 1);
         /* 失败材料全损（用户定）：不管成不成，先扣材料 */
-        方.材料.forEach(function (m) { 四界.角色.减物品(我, '材料', m[0], m[1]); });
+        实需.forEach(function (m) { 四界.角色.减物品(我, '材料', m[0], m[1]); });
+        const 实成功率 = Math.max(0.10, (方.成功率 || 0.5) - (段倍 - 1) * 0.05);
 
-        if (Math.random() >= 方.成功率) {
+        if (Math.random() >= 实成功率) {
             const 文本 = '锻造（' + 方.说明 + '）失败：材料全损';
             日志(文本);
             return { 成功: true, 锻成: false, 消息: 文本, 分档: '锻造' };
