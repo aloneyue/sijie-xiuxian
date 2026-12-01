@@ -1099,3 +1099,176 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
   .速览值 { font-size: 15px; }
   .地图格 { height: 104px; }
 }
+/* ============================================================
+ * v1.20.0 · 宣纸墨韵（美术风格化）
+ * 起因：用户发来同类手游截图，要求「按照这种美术类型，美化一下界面」。
+ * 做法：不改任何结构，只换颜色体系 —— 深底 → 宣纸；蓝调 → 墨与朱砂。
+ *       卡片一律「白纸 + 双细线」，标题一律楷体 + 朱砂印。
+ * ============================================================ */
+
+:root {
+  --底: #f2ecdf;
+  --底2: #fbf7ec;
+  --底3: #ece4d3;
+  --线: #cbc0a8;
+  --字: #23201a;
+  --字弱: #6f6653;
+  --主: #2f4a5e;
+  --红: #a8342a;
+  --绿: #4a7c59;
+  --金: #9a7b28;
+  --紫: #6b5a86;
+}
+
+/* ---------- 纸底：米黄 + 纤维 ---------- */
+html, body { background: var(--底); }
+body {
+  color: var(--字);
+  background-image:
+    radial-gradient(ellipse at 15% 8%, rgba(255, 255, 255, .70) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 92%, rgba(255, 255, 255, .45) 0%, transparent 50%),
+    repeating-linear-gradient(0deg, rgba(120, 104, 74, .028) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(120, 104, 74, .020) 0 1px, transparent 1px 4px);
+  background-attachment: fixed;
+}
+
+/* ---------- 卡片：白纸 + 双细线框 ---------- */
+.列表项, .日志区, .属性板, .地图块, .速览项, .图鉴组, .开局卡,
+.对话框, .灵根项, .装备格格:not(.空) {
+  background: var(--底2);
+  border: 1px solid var(--线);
+  box-shadow: inset 0 0 0 1px var(--底2), inset 0 0 0 2px rgba(150, 135, 105, .38),
+              0 1px 3px rgba(90, 75, 50, .10);
+}
+.属性板 { background: var(--底2); }
+
+/* ---------- 标题：楷体 + 朱砂印 ---------- */
+.分区标题 {
+  font-family: "KaiTi", "STKaiti", "楷体", "Songti SC", serif;
+  font-size: 15.5px; letter-spacing: 3px; color: #2a2419;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(120, 104, 74, .40);
+  padding: 0 0 5px 2px; margin: 16px 0 9px;
+}
+.分区标题::after {
+  content: ''; display: inline-block;
+  width: 10px; height: 10px; margin-left: 7px; vertical-align: -1px;
+  background: var(--红); border-radius: 1px; opacity: .82;
+}
+.页头名, .头页名 {
+  font-family: "KaiTi", "STKaiti", "楷体", serif;
+  letter-spacing: 3px; font-size: 16px; color: #2a2419;
+}
+.开局卡 h1 { font-family: "KaiTi", "STKaiti", "楷体", serif; color: #2a2419; }
+
+/* ---------- 顶栏 / 页头 / 底栏 / 抽屉 ---------- */
+.顶栏, .页头 { background: rgba(251, 247, 236, .96); border-bottom: 1px solid var(--线); }
+.底栏 {
+  background: rgba(251, 247, 236, .98);
+  border-top: 1px solid var(--线);
+  box-shadow: 0 -3px 12px rgba(90, 75, 50, .14);
+}
+.底栏项 { color: #5f5748; letter-spacing: 3px; }
+.底栏项.当前 { color: var(--红); }
+.底栏圆 {
+  background: radial-gradient(circle at 36% 30%, #3c3a31, #1c1a15);
+  color: #efe6d0; border: 1px solid #2b281f;
+  box-shadow: 0 4px 12px rgba(60, 48, 30, .35), inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+.抽屉 { background: var(--底2); box-shadow: 6px 0 20px rgba(60, 48, 30, .30); }
+.抽屉项 { background: var(--底3); border-color: var(--线); color: #3a342a; }
+.抽屉项.选中 { color: var(--红); border-color: var(--红); background: rgba(168, 52, 42, .08); }
+.抽屉项.选中 .序 { border-color: var(--红); color: var(--红); }
+
+/* ---------- 按钮 ---------- */
+.按钮 { background: var(--底2); border: 1px solid var(--线); color: #2a2419; box-shadow: 0 1px 2px rgba(90, 75, 50, .12); }
+.按钮:hover { border-color: #a89a7c; }
+.主按钮 { background: #2c2a24; border-color: #2c2a24; color: #f6efe0; }
+.主按钮:hover { background: #3a382f; }
+.小按钮 { background: var(--底2); border: 1px solid var(--线); color: #4a4335; }
+.小按钮.危险 { border-color: var(--红); color: var(--红); }
+.修为操作 .按钮 {
+  background: linear-gradient(180deg, #fdfaf1 0%, #efe7d5 100%);
+  border: 1px solid var(--线); color: #2a2419;
+  box-shadow: 0 1px 3px rgba(90, 75, 50, .14), inset 0 1px 0 #fff;
+}
+.修为操作 .按钮.主按钮 {
+  background: linear-gradient(180deg, #3d382c 0%, #211e17 100%);
+  border-color: #2c2a24; color: #f4ecda;
+  box-shadow: 0 2px 6px rgba(60, 48, 30, .30), inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+.修为操作 .按钮副 { color: #7a7057; }
+.修为操作 .按钮.主按钮 .按钮副 { color: #cfc2a2; }
+.修为操作 .按钮:disabled { opacity: .45; }
+
+/* ---------- 状态条 ---------- */
+.条 { background: #e4dbc7; box-shadow: inset 0 1px 2px rgba(90, 75, 50, .18); }
+.条字 { color: #fffdf6; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+.历法 { color: #7a5f1c; }
+
+/* ---------- 日志 ---------- */
+.日志列表 { color: #35302a; }
+
+/* ---------- 弹窗 / 提示条 ---------- */
+.弹窗 { background: var(--底2); border: 1px solid var(--线); box-shadow: 0 24px 60px rgba(50, 40, 25, .45); }
+.弹窗层 { background: rgba(40, 34, 24, .55); }
+.提示条 { background: #fdfaf1; border: 1px solid #2c2a24; color: #23201a; box-shadow: 0 8px 24px rgba(60, 48, 30, .35); }
+
+/* ---------- 独白气泡 ---------- */
+.独白 { background: #fdfaf1; color: #23201a; border: 1px solid var(--线); box-shadow: 0 4px 14px rgba(90, 75, 50, .20); }
+.独白 .独白名 { color: #8a7f68; }
+.独白::after { border-top-color: #fdfaf1; }
+.独白.静 { background: #f4f1e6; }
+
+/* ---------- 品阶色（浅底上加深） ---------- */
+.装备格格.品-凡 { border-color: #9a9384; }
+.装备格格.品-凡 .格名 { color: #5d574a; }
+.装备格格.空 .格名 { color: #9a927f; }
+
+/* ---------- 任务卡 / 奖励片 ---------- */
+.任务牌 { background: linear-gradient(165deg, #3a352a 0%, #201d16 100%); border-color: #6b5b34; color: #d9bf7a; }
+.任务话 { color: #2a251d; }
+.奖片 { background: rgba(154, 123, 40, .10); border-color: rgba(154, 123, 40, .38); color: #7d6420; }
+
+/* ---------- 属性速览 ---------- */
+.速览值 { color: #7a5f1c; }
+
+/* ---------- 地图：纸上的墨牌坊（保持墨黑，形成对比） ---------- */
+.地图块 {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255, 255, 255, .55) 0%, transparent 55%),
+    linear-gradient(180deg, #f7f2e6 0%, #efe8d7 100%);
+}
+.地图块::before { background: linear-gradient(90deg, transparent, rgba(90, 110, 130, .25), transparent); }
+.地图格 { background: linear-gradient(180deg, #22231f 0%, #22231f 72%, #171813 100%); border-color: #33342e; border-top-color: #101109; }
+.地图格.当前 { background: linear-gradient(180deg, #3a2f14 0%, #42361a 72%, #55441d 100%); border-color: #7a5f1c; }
+
+/* ---------- 开局屏 ---------- */
+.步骤点 { background: var(--底3); border-color: var(--线); color: #6f6653; }
+.步骤点.当前 { background: #2c2a24; border-color: #2c2a24; color: #f6efe0; }
+.步骤线 { background: var(--线); }
+.属性钮 { background: var(--底2); border: 1px solid var(--线); color: #2a2419; }
+.属性钮.选中 { background: rgba(168, 52, 42, .08); border-color: var(--红); color: #7e251e; }
+.开局输入 { background: var(--底2); border: 1px solid var(--线); color: #23201a; }
+/* v1.20.0 补：浅底上的对比度修正 */
+.主线卡 .任务话 { color: #2a251d; }
+.头名 { color: #1f1c16; }
+.顶栏右 { color: #5b5344; }
+.头小事 { color: #5b5344; }
+.项说, .小字 { color: #6a6252; }
+.地图统计 { color: #6a6252; }
+.条名.名气血 { color: #a34238; }
+.条名.名蓝量 { color: #33566f; }
+.条名.名道行 { color: #7a5f1c; }
+.条名.名精力 { color: #3f6b4c; }
+/* v1.20.0 补：墨牌坊上的字必须是浅色（纸底换掉后 --字 变深，会把地名吃掉） */
+.地图格 .地图格名 { color: #efe8d4; }
+.地图格 .地图格小 { color: #b6ae9a; }
+.地图格.当前 .地图格名 { color: #e8c774; }
+.地图格.当前 .地图格小 { color: #cdb98a; }
+/* v1.20.0 补：战斗日志原来是深底浅字，纸底主题下要反过来 */
+.战斗日志 { background: #f2ecdc; border: 1px solid var(--线); color: #4a4335; }
+.战斗日志 .回 { color: #7a5f1c; }
+.战斗日志 .伤 { color: #8e2b22; }
+.战斗卡 { background: var(--底2); border: 1px solid var(--线); }
+.战斗名, .战斗数值 { color: #5b5344; }

@@ -152,6 +152,10 @@ await 执行(`document.querySelector('[data-页="背包"]').click()`);
 await 截图('截图_背包.png');
 await 执行(`document.querySelector('[data-页="地图"]').click()`);
 await 截图('截图_地图.png');
+await 执行(`document.querySelector('[data-页="任务"]').click()`);
+await 截图('截图_任务.png');
+await 执行(`document.querySelector('[data-页="秘境"]').click()`);
+await 截图('截图_秘境.png');
 
 console.log('\n=== 4. 真打一场战斗（石傀）===');
 await 执行(`(function(){
