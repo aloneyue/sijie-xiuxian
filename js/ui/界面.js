@@ -741,16 +741,25 @@
         刷新步按钮();
     }
 
-    /* v1.29.0：命格三选一 */
-    let 已选命格 = '剑修';
+    /* v1.32.0：命格（九选一，每条都带增益与减益，绿字/红字分开标） */
+    let 已选命格 = '天煞孤星';
     function 渲染命格() {
         const 框 = $('命格选择');
         if (!框) return;
         const 列 = 四界.数据.配置.命格 || [];
         框.innerHTML = 列.map(function (x) {
+            const 益 = (x.加成 || []).filter(function (b) { return b.值 > 0; }).map(function (b) {
+                const 单位 = (b.类型 === '破防') ? '' : '%';
+                return '<i class="益">' + 转义(b.类型) + ' +' + Math.round(b.值 * (单位 ? 100 : 1)) + 单位 + '</i>';
+            }).join(' ');
+            const 损 = (x.加成 || []).filter(function (b) { return b.值 < 0; }).map(function (b) {
+                const 单位 = (b.类型 === '破防') ? '' : '%';
+                return '<i class="损">' + 转义(b.类型) + ' ' + Math.round(b.值 * (单位 ? 100 : 1)) + 单位 + '</i>';
+            }).join(' ');
             return '<button type="button" class="命格钮' + (x.名 === 已选命格 ? ' 选中' : '') + '" data-命格="' + 转义(x.名) + '">' +
                 '<span class="命格名">' + 转义(x.名) + '</span>' +
-                '<span class="命格小字">' + 转义(x.说明) + '</span></button>';
+                (益 ? '<span class="命格小字">' + 益 + '</span>' : '') +
+                (损 ? '<span class="命格小字">' + 损 + '</span>' : '') + '</button>';
         }).join('');
         const 说 = $('命格说明');
         if (说) {

@@ -1316,3 +1316,7 @@ body {
 .命格小字 { font-size: 11px; color: var(--字弱); line-height: 1.4; }
 .传承行 { margin: 10px 0 4px; padding: 8px 10px; border: 1px dashed var(--线); border-radius: 8px; background: rgba(255,255,255,.45); }
 .传承钮行 { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+/* v1.32.0：命格卡片里的绿字/红字 */
+.命格钮 .益 { font-style: normal; color: #3f7a52; }
+.命格钮 .损 { font-style: normal; color: #a8322a; }
+.命格钮 .命格小字 { line-height: 1.5; }
