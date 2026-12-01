@@ -296,7 +296,32 @@
         return 格式小数(n * 100, 位 === undefined ? 1 : 位) + '%';
     }
 
+    /** v1.8.8：把天数说成「X 年 X 月」，>=360 天不再写天 */
+    function 格式时长(天) {
+        const n = Math.max(0, Math.round(天 || 0));
+        if (n < 30) return n + ' 天';
+        if (n < 360) {
+            const 月 = Math.floor(n / 30);
+            const 余 = n % 30;
+            return 月 + ' 个月' + (余 ? ' ' + 余 + ' 天' : '');
+        }
+        const 年 = Math.floor(n / 360);
+        const 余天 = n % 360;
+        const 月 = Math.floor(余天 / 30);
+        return 年 + ' 年' + (月 ? ' ' + 月 + ' 个月' : '');
+    }
+
+    /** v1.8.9：攻击评分 / 生存评分（口径统一，装备与角色共用） */
+    function 评分(a) {
+        const o = a || {};
+        const 攻 = (o.武器伤害 || 0) + (o.蓝量 || 0) * 0.2 + (o.速度 || 0) * 20;
+        const 生 = (o.气血 || 0) + (o.防御力 || 0) * 8 + (o.防御百分比 || 0) * 20000 + (o.蓝量 || 0) * 0.3;
+        return { 攻: Math.round(攻), 生: Math.round(生) };
+    }
+
     四界.数值 = {
+        评分: 评分,
+        格式时长: 格式时长,
         取战力: 取战力,
         取四维: 取四维,
         基础属性基准: 基础属性基准,

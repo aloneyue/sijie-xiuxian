@@ -76,11 +76,18 @@
     function 清空警告() { return 警告.splice(0, 警告.length); }
 
     function 解析物品串(串) {
-        // C-03x2 → {编号, 数量}
+        // C-03x2 / 青灵草×2 → {编号, 数量, 类型}
+        // v1.8.2：支持中文名：先按编号判定，不是编号就走 按名找物品()
         return 列(串).map(function (片) {
-            const m = String(片).match(/^([A-Za-z0-9\-]+)\s*[x×*]\s*(\d+)$/);
-            if (m) return { 编号: m[1], 数量: parseInt(m[2], 10) };
-            return { 编号: String(片).trim(), 数量: 1 };
+            const s = String(片).trim();
+            const m = s.match(/^(.+?)\s*[x×*]\s*(\d+)$/);
+            const 名 = m ? m[1].trim() : s;
+            const 数量 = m ? parseInt(m[2], 10) : 1;
+            if (/^[A-Za-z]/.test(名)) {
+                return { 编号: 名, 数量: 数量 };
+            }
+            const 项 = 按名找物品(名);
+            return { 类型: 项.类型, 编号: 项.编号, 名称: 名, 数量: 数量 };
         });
     }
 
