@@ -1826,6 +1826,9 @@ async function 弹窗状态() {
 
         console.log('\n=== 13. v1.9.1 ⑦ 属性区：一个大框 / 两列 / 三段 / 不划线 ===');
         await 切页('背包');
+        /* v1.19.0 ⑥：属性大表默认收起，量列宽前先点「属性 ≡」展开（不展开就测不到两列） */
+        await 求值(`(()=>{ const b = document.querySelector('#页-背包 [data-操作="属性展开"]'); if (b) b.click(); return 1; })()`);
+        await 小睡(300);
         /* 背包页在前面几步被滚过；截图前强制回顶部，否则只拍到属性区最末一行 */
         await 求值('(()=>{ const 滚 = document.getElementById(\'滚动区\'); 滚.scrollTop = 0; return 1; })()');
         await 小睡(1200);
