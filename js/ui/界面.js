@@ -741,13 +741,36 @@
         刷新步按钮();
     }
 
-    /* v1.32.0：命格（九选一，每条都带增益与减益，绿字/红字分开标） */
-    let 已选命格 = '天煞孤星';
-    function 渲染命格() {
+    /* v1.35.0：开局随机抽 3 个命格供选（带权重：天纵之资极稀） */
+    let 本局命格列 = [];
+    let 已选命格 = '';
+    function 抽三个命格() {
+        const 全 = (四界.数据.配置.命格 || []).slice();
+        const 出 = [];
+        while (出.length < 3 && 全.length) {
+            let 总 = 0;
+            全.forEach(function (x) { 总 += (x.权重 === undefined ? 100 : x.权重); });
+            let 投 = Math.random() * 总, 取 = 全[0];
+            for (let i = 0; i < 全.length; i++) {
+                投 -= (全[i].权重 === undefined ? 100 : 全[i].权重);
+                if (投 <= 0) { 取 = 全[i]; break; }
+            }
+            出.push(取);
+            全.splice(全.indexOf(取), 1);
+        }
+        return 出;
+    }
+    function 渲染命格(重抽) {
         const 框 = $('命格选择');
         if (!框) return;
+        if (重抽 || !本局命格列.length) {
+            本局命格列 = 抽三个命格();
+            if (!已选命格 || 本局命格列.every(function (x) { return x.名 !== 已选命格; })) {
+                已选命格 = 本局命格列.length ? 本局命格列[0].名 : '';
+            }
+        }
         const 列 = 四界.数据.配置.命格 || [];
-        框.innerHTML = 列.map(function (x) {
+        框.innerHTML = 本局命格列.map(function (x) {
             const 益 = (x.加成 || []).filter(function (b) { return b.值 > 0; }).map(function (b) {
                 const 单位 = (b.类型 === '破防') ? '' : '%';
                 return '<i class="益">' + 转义(b.类型) + ' +' + Math.round(b.值 * (单位 ? 100 : 1)) + 单位 + '</i>';
@@ -763,10 +786,20 @@
         }).join('');
         const 说 = $('命格说明');
         if (说) {
-            const 当 = 列.filter(function (x) { return x.名 === 已选命格; })[0];
-            说.textContent = 当 ? ('已选：' + 当.名 + '　' + 当.说明) : '';
+            const 当 = 本局命格列.filter(function (x) { return x.名 === 已选命格; })[0];
+            说.innerHTML = 当 ? ('已选：<b>' + 转义(当.名) + '</b>　' + 转义(当.说明) +
+                '　<a href="javascript:void 0" data-重抽="1">重抽（本局只能选三个）</a>') : '';
         }
     }
+    /* 命格卡片点击 / 重抽 */
+    document.addEventListener('click', function (e) {
+        if (!e.target || !e.target.closest) return;
+        if (e.target.closest('[data-重抽]')) { e.preventDefault(); 渲染命格(true); return; }
+        const b = e.target.closest('[data-命格]');
+        if (!b) return;
+        已选命格 = b.dataset.命格;
+        渲染命格();
+    });
 
     /* v1.29.0：多周目传承 —— 坐化后结传承点，下一世开局可用 */
     let 初始灵石加成 = 0;
