@@ -2909,7 +2909,7 @@ console.log('\n=== 10.34 v1.13.0 开采 / 妖兽巢 / 锻造 ===');
     {
         const 配 = 配置.锻造.配方;
         let 越界 = 0, 抽样 = 0;
-        配.forEach(function (方) {
+        配.filter(function (x) { return !x.成品; }).forEach(function (方) {
             for (let i = 0; i < 30; i++) {
                 const 件 = 主控.随机成品(方.Lv低, 方.Lv高, 方.强力);
                 抽样++;
@@ -2980,7 +2980,7 @@ console.log('\n=== 10.35 v1.14.0 装备实例 / 词条 / 任务页 ===');
         const 测 = 主控.新游戏('区间', { 火: 60 }, 60);
         测.境界阶 = 25;
         let 越界 = 0, 抽样 = 0;
-        配置.锻造.配方.forEach(function (方) {
+        配置.锻造.配方.filter(function (x) { return !x.成品; }).forEach(function (方) {
             for (let i = 0; i < 12; i++) {
                 const 品 = 主控.随机成品(方.Lv低, 方.Lv高, 方.强力, 方.部位);
                 if (!品) { 越界++; continue; }
@@ -3123,11 +3123,11 @@ console.log('\n=== 10.35 v1.14.0 装备实例 / 词条 / 任务页 ===');
         /* v1.15.0：按部位拆配方 —— 20 条、同段四条材料互不相同、每条产出部位固定 */
         {
             const 配 = 配置.锻造.配方;
-            断言(配.length === 20, '锻造配方 20 条（16 常规 + 4 强力）', 配.length);
+            断言(配.length === 24, '锻造配方 24 条（16 常规 + 4 强力 + 4 丹兵）', 配.length);
             const 部位们 = ['武器', '衣物', '靴', '饰物'];
             let 缺部位 = 0, 重复 = 0;
             [1, 11, 21, 31, 36].forEach(function (低) {
-                const 本段 = 配.filter(x => x.Lv低 === 低);
+                const 本段 = 配.filter(x => x.Lv低 === 低 && !x.成品);
                 if (本段.length !== 4) 缺部位++;
                 const 键 = 本段.map(x => x.材料.map(m => m[0]).sort().join('+') + ':' + x.材料.map(m => m[1]).join(','));
                 if (new Set(键).size !== 键.length) 重复++;
@@ -3141,7 +3141,7 @@ console.log('\n=== 10.35 v1.14.0 装备实例 / 词条 / 任务页 ===');
             /* 每条配方产出的部位 = 配方写的部位 */
             let 错位 = 0, 抽 = 0;
             const 测2 = 主控.新游戏('部位', { 火: 60 }, 60);
-            配.forEach(function (方) {
+            配.filter(function (x) { return !x.成品; }).forEach(function (方) {
                 for (let i = 0; i < 6; i++) {
                     const 件 = 主控.随机成品(方.Lv低, 方.Lv高, 方.强力, 方.部位);
                     抽++;
