@@ -1272,3 +1272,34 @@ body {
 .战斗日志 .伤 { color: #8e2b22; }
 .战斗卡 { background: var(--底2); border: 1px solid var(--线); }
 .战斗名, .战斗数值 { color: #5b5344; }
+/* ============================================================
+ * v1.20.1 · 装备格改成「宽条」：把右边空着的地方填上装备描述
+ * 起因：用户圈出四宫格两侧的大片空白，问「这些地方可以加入装备的描述？」
+ * ============================================================ */
+.装备格 { grid-template-columns: 1fr; gap: 8px; }
+.装备格格 {
+  aspect-ratio: auto; max-height: none; width: 100%;
+  flex-direction: row; flex-wrap: wrap; align-items: baseline;
+  justify-content: flex-start; gap: 3px 9px;
+  padding: 10px 12px 9px; text-align: left;
+}
+.装备格格 .格部位 {
+  position: static; flex: 0 0 auto;
+  font-size: 11px; letter-spacing: 1px; color: #8a7f68;
+  border: 1px solid var(--线); border-radius: 3px; padding: 0 5px;
+  background: rgba(255, 255, 255, .5);
+}
+.装备格格 .格名 { font-size: 15px; font-weight: 600; max-height: none; overflow: visible; }
+.装备格格 .格品 {
+  font-size: 11px; color: #6f6653;
+  border-bottom: 1px dotted var(--线); padding-bottom: 1px;
+}
+.装备格格 .格述 {
+  flex: 1 1 100%; margin-top: 3px;
+  font-size: 12px; line-height: 1.6; color: #4a4335;
+  white-space: normal; word-break: break-all;
+}
+.装备格格 .格述.淡 { color: #8a8272; }
+.装备格格 .格述.红 { color: var(--红); }
+.装备格格.空 { background: rgba(255, 255, 255, .35); }
+.装备格格.空 .格名 { font-size: 14px; }

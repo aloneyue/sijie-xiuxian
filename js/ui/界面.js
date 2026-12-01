@@ -1649,7 +1649,23 @@
                 '" data-操作="看装备" data-部位="' + 部位 + '">';
             html += '<span class="格部位">' + 部位 + '</span>';
             html += '<span class="格名">' + (装 ? 转义(装.名称) : '空') + '</span>';
-            if (装) html += '<span class="格品">' + 转义(装.品质) + '品' + (装.词条 && 装.词条.length ? '·特殊' : '') + '</span>';
+            if (装) {
+                /* v1.20.1：把格子右边那一大片空处用起来——写属性的、写词条的 */
+                html += '<span class="格品">' + 转义(装.品质) + '品' +
+                    (装.品质 ? ' · Lv' + (装.Lv || 1) : '') +
+                    (装.词条 && 装.词条.length ? ' · 特殊' : '') + '</span>';
+                html += '<span class="格述">' + 属性文本(装.属性) +
+                    ((装.百分比 && 装.百分比.length) ? '｜' + 装.百分比.map(function (p) {
+                        return 转义(p.类型) + '+' + 数值.百分比显示(p.值, 0);
+                    }).join('、') : '') + '</span>';
+                if (装.词条 && 装.词条.length) {
+                    html += '<span class="格述 红">特殊：' + 装.词条.map(function (t) { return 转义(t.类型); }).join('、') + '</span>';
+                } else if (装.说明) {
+                    html += '<span class="格述 淡">' + 转义(String(装.说明).replace(/\s*\|\s*Lv\s*\d+\s*$/, '')) + '</span>';
+                }
+            } else {
+                html += '<span class="格述 淡">这一格还空着 —— 去坊市买、去锻造做，或打怪掉一件</span>';
+            }
             html += '</button>';
         });
         html += '</div>';
