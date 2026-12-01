@@ -970,51 +970,6 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
  * 原则：只改皮，不动任何数值口径；日志区原样保留。
  * ============================================================ */
 
-/* ---------- ② 单一主按钮：打坐大圆钮 + 一排副钮 ---------- */
-.修为操作 {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 10px;
-}
-.修为操作 .主圆钮 {
-  flex: 0 0 auto; width: 138px; height: 138px; min-height: 0;
-  border-radius: 50%; padding: 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-size: 21px; letter-spacing: 5px; text-indent: 5px; line-height: 1.2;
-  color: var(--金);
-  background:
-    radial-gradient(circle at 50% 34%, rgba(216,178,90,.30) 0%, rgba(216,178,90,.06) 46%, transparent 62%),
-    radial-gradient(circle at 50% 50%, #2b2416 0%, #1a150d 58%, #0e0b07 100%);
-  border: 1px solid rgba(216,178,90,.50);
-  box-shadow: 0 0 0 5px rgba(216,178,90,.05), 0 0 26px rgba(216,178,90,.22),
-              inset 0 0 24px rgba(216,178,90,.12);
-  animation: 圆钮呼吸 3.4s ease-in-out infinite;
-}
-.修为操作 .主圆钮 .按钮副 {
-  font-size: 10.5px; letter-spacing: 0; text-indent: 0;
-  color: rgba(216,178,90,.86); margin-top: 5px; line-height: 1.35;
-}
-.修为操作 .主圆钮:disabled { animation: none; opacity: .55; }
-.修为操作 .主圆钮:not(:disabled):active { transform: scale(.965); }
-@keyframes 圆钮呼吸 {
-  0%, 100% { box-shadow: 0 0 0 5px rgba(216,178,90,.04), 0 0 20px rgba(216,178,90,.16), inset 0 0 20px rgba(216,178,90,.10); }
-  50%      { box-shadow: 0 0 0 9px rgba(216,178,90,.07), 0 0 34px rgba(216,178,90,.30), inset 0 0 28px rgba(216,178,90,.17); }
-}
-@media (prefers-reduced-motion: reduce) { .修为操作 .主圆钮 { animation: none; } }
-
-.副操作行 { display: flex; gap: 7px; width: 100%; }
-.副操作行 .副钮 {
-  flex: 1 1 0; min-width: 0; height: auto; min-height: 50px;
-  padding: 5px 3px; font-size: 12.5px; letter-spacing: 0;
-  flex-direction: column; gap: 1px;
-}
-.副操作行 .副钮 .按钮副 { font-size: 9px; letter-spacing: 0; }
-@media (max-width: 480px) {
-  .修为操作 .主圆钮 { width: 118px; height: 118px; font-size: 19px; }
-  .副操作行 { gap: 5px; }
-  .副操作行 .副钮 { min-height: 46px; font-size: 11.5px; }
-  .副操作行 .副钮 .按钮副 { font-size: 8.5px; }
-}
-
 /* ---------- ④ 时间换算常驻行 ---------- */
 .换算行 {
   margin: 8px 0 0; text-align: center; font-size: 11.5px;
