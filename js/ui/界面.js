@@ -1681,6 +1681,11 @@
                 if (装.主词条 && 装.主词条.类型) {
                     html += '<span class="格述 主词条">主词条：' + 转义(装.主词条.类型) + ' +' + 数值.格式数值(装.主词条.值) + '</span>';
                 }
+                if (装.副词条 && 装.副词条.length) {
+                    html += '<span class="格述 副词条">副词条：' + 装.副词条.map(function (x) {
+                        return 转义(x.名 || x.类型) + ' +' + (x.固定 ? 数值.格式数值(x.值) : 数值.百分比显示(x.值, 1));
+                    }).join('｜') + '</span>';
+                }
                 if (装.词条 && 装.词条.length) {
                     html += '<span class="格述 红">特殊：' + 装.词条.map(function (t) { return 转义(t.类型); }).join('、') + '</span>';
                 } else if (装.说明) {
@@ -1762,6 +1767,11 @@
         if (装.百分比 && 装.百分比.length) {
             体 += '<div class="详情行"><span>百分比</span><b>' + 装.百分比.map(function (p) {
                 return 转义(p.类型) + '+' + 数值.百分比显示(p.值, 0);
+            }).join('、') + '</b></div>';
+        }
+        if (装.副词条 && 装.副词条.length) {
+            体 += '<div class="详情行"><span>副词条</span><b>' + 装.副词条.map(function (x) {
+                return 转义(x.名 || x.类型) + ' +' + (x.固定 ? 数值.格式数值(x.值) : 数值.百分比显示(x.值, 1));
             }).join('、') + '</b></div>';
         }
         if (装.词条 && 装.词条.length) {
