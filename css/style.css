@@ -962,3 +962,185 @@ details summary { cursor: pointer; color: var(--字弱); font-size: 12px; }
 .图鉴组 > summary::-webkit-details-marker { display: none; }
 .图鉴组 > summary::before { content: '▸ '; }
 .图鉴组[open] > summary::before { content: '▾ '; }
+
+/* ============================================================
+ * v1.19.0 · 界面抄壳八条
+ * 起因：同类手游截图——单一主按钮 / 分数式进度 / 时间换算 /
+ *       默认 4 条属性 + 下钻 / 任务卡四件套 / 地图图形化 / 独白气泡 / 一键装备
+ * 原则：只改皮，不动任何数值口径；日志区原样保留。
+ * ============================================================ */
+
+/* ---------- ② 单一主按钮：打坐大圆钮 + 一排副钮 ---------- */
+.修为操作 {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 10px;
+}
+.修为操作 .主圆钮 {
+  flex: 0 0 auto; width: 138px; height: 138px; min-height: 0;
+  border-radius: 50%; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 21px; letter-spacing: 5px; text-indent: 5px; line-height: 1.2;
+  color: var(--金);
+  background:
+    radial-gradient(circle at 50% 34%, rgba(216,178,90,.30) 0%, rgba(216,178,90,.06) 46%, transparent 62%),
+    radial-gradient(circle at 50% 50%, #2b2416 0%, #1a150d 58%, #0e0b07 100%);
+  border: 1px solid rgba(216,178,90,.50);
+  box-shadow: 0 0 0 5px rgba(216,178,90,.05), 0 0 26px rgba(216,178,90,.22),
+              inset 0 0 24px rgba(216,178,90,.12);
+  animation: 圆钮呼吸 3.4s ease-in-out infinite;
+}
+.修为操作 .主圆钮 .按钮副 {
+  font-size: 10.5px; letter-spacing: 0; text-indent: 0;
+  color: rgba(216,178,90,.86); margin-top: 5px; line-height: 1.35;
+}
+.修为操作 .主圆钮:disabled { animation: none; opacity: .55; }
+.修为操作 .主圆钮:not(:disabled):active { transform: scale(.965); }
+@keyframes 圆钮呼吸 {
+  0%, 100% { box-shadow: 0 0 0 5px rgba(216,178,90,.04), 0 0 20px rgba(216,178,90,.16), inset 0 0 20px rgba(216,178,90,.10); }
+  50%      { box-shadow: 0 0 0 9px rgba(216,178,90,.07), 0 0 34px rgba(216,178,90,.30), inset 0 0 28px rgba(216,178,90,.17); }
+}
+@media (prefers-reduced-motion: reduce) { .修为操作 .主圆钮 { animation: none; } }
+
+.副操作行 { display: flex; gap: 7px; width: 100%; }
+.副操作行 .副钮 {
+  flex: 1 1 0; min-width: 0; height: auto; min-height: 50px;
+  padding: 5px 3px; font-size: 12.5px; letter-spacing: 0;
+  flex-direction: column; gap: 1px;
+}
+.副操作行 .副钮 .按钮副 { font-size: 9px; letter-spacing: 0; }
+@media (max-width: 480px) {
+  .修为操作 .主圆钮 { width: 118px; height: 118px; font-size: 19px; }
+  .副操作行 { gap: 5px; }
+  .副操作行 .副钮 { min-height: 46px; font-size: 11.5px; }
+  .副操作行 .副钮 .按钮副 { font-size: 8.5px; }
+}
+
+/* ---------- ④ 时间换算常驻行 ---------- */
+.换算行 {
+  margin: 8px 0 0; text-align: center; font-size: 11.5px;
+  color: var(--字弱); letter-spacing: .4px;
+}
+.换算行 b { color: var(--金); font-weight: 600; }
+
+/* ---------- ⑨ 气泡独白 ---------- */
+.独白 {
+  position: relative; max-width: 86%; margin: 2px auto 14px;
+  padding: 10px 14px 11px; border-radius: 14px;
+  background: rgba(238, 236, 229, .95); color: #1a1e25;
+  font-size: 13.5px; line-height: 1.55; text-align: center;
+  box-shadow: 0 6px 18px rgba(0,0,0,.38);
+}
+.独白 .独白名 { display: block; font-size: 10.5px; letter-spacing: 2px; color: #767f8c; margin-bottom: 3px; }
+.独白::after {
+  content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+  border-left: 8px solid transparent; border-right: 8px solid transparent;
+  border-top: 8px solid rgba(238, 236, 229, .95);
+}
+.独白.静 { background: rgba(226, 232, 240, .92); }
+
+/* ---------- ⑦ 任务卡四件套 ---------- */
+.主线卡 { border-left: 2px solid rgba(216,178,90,.45); }
+.任务卡头 { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.任务牌 {
+  flex: 0 0 auto; width: 44px; height: 56px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(165deg, #2b2317 0%, #14100b 100%);
+  border: 1px solid rgba(216,178,90,.45); border-radius: 5px;
+  color: var(--金); font-size: 23px; letter-spacing: 0;
+  box-shadow: inset 0 0 12px rgba(216,178,90,.12);
+}
+.任务头文 { min-width: 0; }
+.任务头文 .项名 { display: block; }
+.任务话 {
+  font-size: 13.5px; line-height: 1.7; color: var(--字);
+  padding: 2px 0 0; white-space: pre-wrap;
+}
+.任务进度表 { display: flex; flex-direction: column; gap: 4px; margin: 9px 0 4px; }
+.任务进度项 {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-size: 12px; color: var(--字弱); line-height: 1.5;
+}
+.任务进度项.成 { color: var(--绿); }
+.任务进度项.缺 { color: #c8847a; }
+.奖励预览 { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 9px; }
+.奖片 {
+  font-size: 11.5px; padding: 3px 9px; border-radius: 20px;
+  background: rgba(216,178,90,.11); border: 1px solid rgba(216,178,90,.34);
+  color: var(--金); line-height: 1.35;
+}
+
+/* ---------- ⑧ 地图图形化：水墨底 + 竖排牌坊 ---------- */
+.地图块 {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(238,236,229,.055) 0%, transparent 55%),
+    radial-gradient(ellipse at 88% 100%, rgba(238,236,229,.04) 0%, transparent 50%),
+    linear-gradient(180deg, #1b1e24 0%, #12151a 100%);
+  border: 1px solid #2b3138;
+  position: relative; overflow: hidden;
+}
+.地图块::before {
+  content: ''; position: absolute; left: -10%; right: -10%; top: 42%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(127,180,216,.18), transparent);
+  pointer-events: none;
+}
+.地图格网 {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 12px 9px; padding: 8px 2px 4px; align-items: flex-end;
+}
+.地图格 {
+  flex: 0 0 auto; width: 54px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  gap: 3px; height: 116px; min-height: 0; padding: 8px 4px 6px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, #0d0f12 0%, #0d0f12 72%, #191d23 100%);
+  border: 1px solid #262c34;
+  border-top: 5px solid #08090b;
+  box-shadow: 0 5px 14px rgba(0,0,0,.5);
+  color: var(--字);
+}
+.地图格::after {
+  content: none;
+}
+.地图格:hover { border-color: rgba(216,178,90,.5); }
+.地图格:active { transform: scale(.97); }
+.地图格.当前 {
+  background: linear-gradient(180deg, #241c0d 0%, #2b2110 72%, #3a2c12 100%);
+  border-color: rgba(216,178,90,.55); border-top-color: #1a1409;
+  box-shadow: 0 5px 16px rgba(0,0,0,.5), 0 0 18px rgba(216,178,90,.18);
+}
+.地图格.当前 .地图格名 { color: var(--金); }
+.地图格.锁定 { opacity: .42; }
+.地图格名 {
+  writing-mode: vertical-rl; text-orientation: upright;
+  font-size: 14px; font-weight: 600; letter-spacing: 3px;
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+}
+.地图格小 {
+  font-size: 9px; letter-spacing: 0; color: var(--字弱);
+  writing-mode: horizontal-tb; text-orientation: mixed;
+  white-space: nowrap; line-height: 1;
+}
+
+/* ---------- ⑥ 默认 4 条属性 + 可下钻 ---------- */
+.属性速览 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 6px 0 8px; }
+.速览项 {
+  background: var(--底2); border: 1px solid var(--线); border-radius: 10px;
+  padding: 9px 4px 8px; text-align: center;
+}
+.速览名 { display: block; font-size: 11px; color: var(--字弱); letter-spacing: 1px; }
+.速览值 { display: block; font-size: 16px; font-weight: 600; color: var(--金); margin-top: 3px; }
+.速览行 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.属性折.收起 { display: none; }
+.主线卡 .任务话 { color: #cfd6e0; }
+
+/* ---------- ⑩ 一键装备 ---------- */
+.装备格 + .一键装备行 { margin-top: 8px; }
+.一键装备行 { display: flex; gap: 8px; align-items: center; }
+.一键装备行 .小按钮 { min-width: 96px; }
+.一键装备行 .小字 { flex: 1 1 0; }
+
+@media (max-width: 480px) {
+  .属性速览 { gap: 5px; }
+  .速览值 { font-size: 15px; }
+  .地图格 { height: 104px; }
+}

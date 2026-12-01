@@ -141,7 +141,7 @@ await 执行(`(function(){
 await 截图('截图_主界面.png');
 
 console.log('\n=== 3. 逐页签渲染 ===');
-for (const 页 of ['地图', '背包', '坊市', '执事堂', '委托', '秘境', '炼丹']) {
+for (const 页 of ['地图', '背包', '坊市', '执事堂', '任务', '秘境', '炼丹']) {
     const n = await 执行(`(function(){
         document.querySelector('[data-页="${页}"]').click();
         return document.getElementById('内容区').innerHTML.length;
@@ -150,6 +150,8 @@ for (const 页 of ['地图', '背包', '坊市', '执事堂', '委托', '秘境'
 }
 await 执行(`document.querySelector('[data-页="背包"]').click()`);
 await 截图('截图_背包.png');
+await 执行(`document.querySelector('[data-页="地图"]').click()`);
+await 截图('截图_地图.png');
 
 console.log('\n=== 4. 真打一场战斗（石傀）===');
 await 执行(`(function(){
@@ -203,6 +205,46 @@ console.log('\n=== 7. 调试面板 ===');await 执行(`(function(){ 四界.界�
 await 等待(150);
 await 截图('截图_调试面板.png');
 await 执行(`四界.调试面板.切换()`);
+
+console.log('\n=== 7.5 v1.19.0 新交互回归 ===');
+/* ⑥ 属性展开 */
+await 执行(`document.querySelector('[data-页="背包"]').click()`);
+const 收前 = await 执行(`(document.querySelector('.属性折')||{}).className || ''`);
+await 执行(`document.querySelector('[data-操作="属性展开"]').click()`);
+const 收后 = await 执行(`(document.querySelector('.属性折')||{}).className || ''`);
+断言式检查(/收起/.test(收前) && !/收起/.test(收后), '属性≡ 能把大表从收起→展开', 收前 + ' → ' + 收后);
+/* ⑩ 一键装备 */
+await 执行(`document.querySelector('[data-页="背包"]').click()`);
+await 执行(`(function(){
+    const r = 四界.主控.取();
+    四界.角色.加物品(r, '装备', 'E-107', 1);
+    四界.角色.加物品(r, '装备', 'E-110', 1);
+    四界.界面.渲染();
+})()`);
+await 执行(`document.querySelector('[data-操作="一键装备"]').click()`);
+const 一键解果 = await 执行(`(document.getElementById('提示条')||{}).textContent || ''`);
+断言式检查(/一键装备|最优/.test(一键解果), '一键装备按钮能跑完并给回话', 一键解果);
+/* ④ 打坐倒计时有「结算后推进 N 天」 */
+await 执行(`document.querySelector('[data-页="修炼"]').click()`);
+await 执行(`document.querySelector('.修为操作 [data-操作="打坐"]').click()`);
+await 等待(600);
+const 运功文 = await 执行(`(document.getElementById('行动提示')||{}).textContent || ''`);
+断言式检查(/推进 \d+ 天/.test(运功文), '运功中提示倒计时 + 结算后推进天数', 运功文);
+await 执行(`四界.界面.结算运功若进行中()`);
+const 换算文 = await 执行(`(document.getElementById('换算行')||{}).textContent || ''`);
+断言式检查(/现实 .+秒.+＝.+天/.test(换算文), '行动区常驻「现实 N 秒 ＝ 推进 M 天」', 换算文);
+/* ⑨ 独白气泡 */
+const 独白文 = await 执行(`(document.querySelector('#页-修炼 .独白')||{}).textContent || ''`);
+断言式检查(/心中所想/.test(独白文), '修炼页有角色独白气泡', 独白文);
+/* ③ 分数式进度 */
+const 页修文 = await 执行(`(document.getElementById('页-修炼')||{}).innerHTML || ''`);
+断言式检查(/本阶已修 <b>\d+\/\d+ 次<\/b>/.test(页修文), '本阶修炼给「已修 N/M 次」', 页修文.slice(0, 0));
+/* ⑦ 任务卡四件套 */
+断言式检查(/任务牌|任务进度项|奖励预览|徒儿这就去/.test(页修文), '主线卡四件套（牌位/进度/奖励/口吻）', '');
+/* ⑧ 地图牌坊 */
+await 执行(`document.querySelector('[data-页="地图"]').click()`);
+const 地图文 = await 执行(`(document.getElementById('页-地图')||{}).innerHTML || ''`);
+断言式检查(/地图格名/.test(地图文) && /地图格小/.test(地图文), '地图是牌坊式（竖排地名 + 危险小条）', '');
 
 console.log('\n=== 8. 页面错误检查 ===');
 const 错误条 = await 执行('(document.getElementById("错误条")||{}).textContent || ""');
