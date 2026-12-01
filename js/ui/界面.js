@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
  * 界面.js —— 所有 DOM 渲染与交互
  * ============================================================ */
 (function (根) {
@@ -113,6 +113,9 @@
         $('开局按钮').addEventListener('click', function () {
             const 名 = ($('姓名输入').value || '').trim() || '无名';
             主控.新游戏(名, 灵根总值(), 资质, 已刷次数 ? 预览体质 : undefined);
+            /* v1.29.0：命格写进角色 */
+            const 我 = 主控.取();
+            if (我) { 我.命格 = 已选命格; 四界.角色.回满(我); if (初始灵石加成) { 我.灵石 = (我.灵石 || 0) + 初始灵石加成; 初始灵石加成 = 0; } }
             界面.显示主界面();
             界面.渲染();
         });
@@ -738,6 +741,68 @@
         刷新步按钮();
     }
 
+    /* v1.29.0：命格三选一 */
+    let 已选命格 = '剑修';
+    function 渲染命格() {
+        const 框 = $('命格选择');
+        if (!框) return;
+        const 列 = 四界.数据.配置.命格 || [];
+        框.innerHTML = 列.map(function (x) {
+            return '<button type="button" class="命格钮' + (x.名 === 已选命格 ? ' 选中' : '') + '" data-命格="' + 转义(x.名) + '">' +
+                '<span class="命格名">' + 转义(x.名) + '</span>' +
+                '<span class="命格小字">' + 转义(x.说明) + '</span></button>';
+        }).join('');
+        const 说 = $('命格说明');
+        if (说) {
+            const 当 = 列.filter(function (x) { return x.名 === 已选命格; })[0];
+            说.textContent = 当 ? ('已选：' + 当.名 + '　' + 当.说明) : '';
+        }
+    }
+
+    /* v1.29.0：多周目传承 —— 坐化后结传承点，下一世开局可用 */
+    let 初始灵石加成 = 0;
+    const 传承键 = '四界演示版_传承';
+    function 取传承() {
+        try { return Math.max(0, parseInt(localStorage.getItem(传承键) || '0', 10) || 0); } catch (e) { return 0; }
+    }
+    function 存传承(n) {
+        try { localStorage.setItem(传承键, String(Math.max(0, Math.round(n)))); } catch (e) { }
+    }
+    function 结算传承(我) {
+        if (!我 || !我.已寿终 || 我.传承已结算) return 0;
+        我.传承已结算 = true;
+        const 阶 = 我.境界阶 || 1;
+        const 主线数 = ((我.主线 && 我.主线.完成) || []).length;
+        const 得 = Math.floor(阶 / 3) + 主线数 * 2;
+        存传承(取传承() + 得);
+        return 得;
+    }
+    function 渲染传承() {
+        const 行 = $('传承行');
+        if (!行) return;
+        const 点 = 取传承();
+        行.innerHTML = '<div class="小字">传承点 <b class="金">' + 点 + '</b>' +
+            '（每一世坐化按境界与主线结算，下一世开局可用）</div>' +
+            '<div class="传承钮行">' +
+            '<button type="button" class="小按钮" data-传承="资质"' + (点 >= 10 ? '' : ' disabled') + '>资质 +10（10 点）</button>' +
+            '<button type="button" class="小按钮" data-传承="灵石"' + (点 >= 20 ? '' : ' disabled') + '>初始灵石 +2000（20 点）</button>' +
+            '</div>';
+    }
+    document.addEventListener('click', function (e) {
+        const b = e.target && e.target.closest ? e.target.closest('[data-传承]') : null;
+        if (!b) return;
+        const 点 = 取传承();
+        if (b.dataset.传承 === '资质' && 点 >= 10) {
+            资质 = Math.min(100, (资质 || 0) + 10);
+            存传承(点 - 10);
+            渲染资质(); 刷新步按钮();
+        } else if (b.dataset.传承 === '灵石' && 点 >= 20) {
+            初始灵石加成 = (初始灵石加成 || 0) + 2000;
+            存传承(点 - 20);
+        }
+        渲染传承();
+    });
+
     /** 资质结果渲染：只给「数值 + 品阶短评」，**不展示概率/条件**（专求：不要告诉玩家觉醒条件） */
     function 渲染资质() {
         const 值 = $('资质结果');
@@ -815,6 +880,8 @@
         渲染灵根();
         渲染体质预览();
         渲染资质();
+        渲染命格();
+        渲染传承();
         掷建议名();
     }
 
@@ -1326,6 +1393,8 @@
     function 检查结局(我) {
         if (!我 || !我.已寿终 || 我.结局已看) return;
         我.结局已看 = true;
+        /* v1.29.0：先结传承点，再弹结局 */
+        const 得点 = 结算传承(我);
         const 结 = 主控.结局();
         if (!结) return;
         const html = '<div class="卡正文">' + 转义(结.文案) + '</div>' +
@@ -1335,7 +1404,8 @@
             '<div class="项说">享年：' + 结.享年 + ' 岁（寿元 ' + 结.寿元 + '）</div>' +
             '<div class="项说">地点：' + 转义(结.地点) + '</div>' +
             '</div>';
-        打开弹窗(结.类型, html, [{ 文字: '重开一局', 主: true, 点击: 重开新局 }]);
+        打开弹窗(结.类型, html + (得点 ? '<div class="项说 金">传承点 +' + 得点 + '（共 ' + 取传承() + '，下一世开局可用）</div>' : ''),
+            [{ 文字: '重开一局', 主: true, 点击: 重开新局 }]);
     }
 
     /** v1.6.4：重开 = 放弃当前这一世，回到开局向导（四个存档槽一律不动） */

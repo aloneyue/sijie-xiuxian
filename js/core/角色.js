@@ -508,6 +508,16 @@
             });
         } catch (e) { }
 
+        /* v1.29.0：命格加成（只给百分比，不改四维） */
+        try {
+            const 命 = (配置.命格 || []).filter(function (x) { return x.名 === 角色.命格; })[0];
+            if (命) {
+                (命.加成 || []).forEach(function (b) {
+                    if (百分比[b.类型] !== undefined) 百分比[b.类型] += b.值;
+                });
+            }
+        } catch (e) { }
+
         /* v1.25.0：副词条（小属性）—— 单独累加，不占用「百分比」那条规则 */
         try {
             for (const 部位 in 角色.装备) {
