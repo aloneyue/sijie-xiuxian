@@ -2146,7 +2146,10 @@
         });
 
         const 材列 = 我.背包.filter(function (x) { return x.类型 === '材料'; });
-        html += '<div class="分区标题">材料</div>';
+        html += '<div class="分区标题">材料' + (function () {
+            const 内 = (四界.角色.内丹加成) ? 四界.角色.内丹加成(我) : null;
+            return (内 && 内.总次数) ? ('　炼化 ' + 内.阶 + ' 阶 · 累计 ' + 内.总次数 + ' 颗') : '';
+        })() + '</div>';
         if (!材列.length) html += '<div class="小字">没有材料</div>';
         材列.forEach(function (项) {
             const 材 = 四界.数据.材料.取(项.编号);

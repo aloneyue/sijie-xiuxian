@@ -642,6 +642,7 @@
         const 幅 = 配.品幅度 || { 凡: 0.005, 灵: 0.01, 妖: 0.02, 王: 0.04 };
         const 封顶 = 配.总量上限 === undefined ? 0.20 : 配.总量上限;
         const 出 = { 气血: 0, 精神: 0, 悟性: 0, 根骨: 0 };
+        let 总次数 = 0;
         Object.keys(计).forEach(function (编号) {
             const n = 计[编号] || 0;
             if (!n) return;
@@ -659,6 +660,11 @@
         });
         Object.keys(出).forEach(function (k) { 出[k] = Math.min(封顶, 出[k]); });
         return 出;
+    }
+
+    /** v1.42.0：炼化等级 —— 每 5 颗升一阶，最多 9 阶，每阶再给 0.5% 总量 */
+    function 炼化阶(次数) {
+        return Math.max(0, Math.min(9, Math.floor((次数 || 0) / 5)));
     }
 
     function 基础属性(角色) {
