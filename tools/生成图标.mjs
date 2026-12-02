@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const 本目录 = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(本目录, '..');
-const 源 = 'D:/mingyue/ComfyUI_windows_portable/ComfyUI/output/切好的';
-const 目标目录 = path.join(ROOT, 'assets', '图标');
+const 源 = path.join(ROOT, 'assets', '图标');
+const 目标目录 = 源;
 
 // 文件名前缀 → 游戏内装备名
 const 映射 = {
@@ -25,14 +25,9 @@ fs.mkdirSync(目标目录, { recursive: true });
 const 表 = {};
 for (const f of fs.readdirSync(源)) {
     if (!f.endsWith('.png')) continue;
-    const m = f.match(/^(batch_[^_]+_[^_]+|batch_[^_]+|v\d+_[^_]+)_00001__(\d+)\.png$/);
-    if (!m) continue;
-    const 前缀 = m[1];
-    const 名 = 映射[前缀];
-    if (!名) continue;
-    if (表[名]) continue; // 取第一张
+    const 名 = f.replace(/\.png$/, '');
+    if (表[名]) continue;
     const buf = fs.readFileSync(path.join(源, f));
-    fs.writeFileSync(path.join(目标目录, 名 + '.png'), buf);
     表[名] = 'data:image/png;base64,' + buf.toString('base64');
 }
 

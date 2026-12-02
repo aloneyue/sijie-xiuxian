@@ -1812,12 +1812,12 @@
         装备部位.forEach(function (部位) {
             const id = 我.装备 ? 我.装备[部位] : '';
             const 装 = id ? 四界.角色.装备表项(我, id) : null;
-            html += '<button type="button" class="装备格格' + (装 ? (' 品-' + 品质类(装.品质)) : ' 空') +
-                '" data-操作="看装备" data-部位="' + 部位 + '">';
-            /* v1.53.1：有美术图的装备，把图标当半透明底纹铺在卡面底部，文字仍在上层 */
-            if (装) {
-                const 图 = 装备美术(装);
-                if (图) html += '<span class="格图" style="background-image:url(' + 图 + ')"></span>';
+            /* v1.53.2：有美术图的装备，右侧摆一张完整不透明的图标（原底色当卡面），文字区给它让位 */
+            const 图 = 装 ? 装备美术(装) : '';
+            const 类 = '装备格格' + (装 ? (' 品-' + 品质类(装.品质)) : ' 空') + (图 ? ' 有图' : '');
+            html += '<button type="button" class="' + 类 + '" data-操作="看装备" data-部位="' + 部位 + '">';
+            if (图) {
+                html += '<span class="格图" style="background-image:url(' + 图 + ')"></span>';
             }
             html += '<span class="格部位">' + 部位 + '</span>';
             html += '<span class="格名">' + (装 ? 转义(装.名称) : '空') + '</span>';
