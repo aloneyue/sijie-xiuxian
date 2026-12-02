@@ -1795,6 +1795,17 @@
         return 表;
     }
 
+    /** v1.53.1：取该件装备的美术图（内联 base64）；没有图就返回空串，界面自然退回纯文字 */
+    function 装备美术(装) {
+        const 表 = (四界.装备图标 || {});
+        const 名 = 装 && 装.名称 ? String(装.名称) : '';
+        if (!名) return '';
+        if (表[名]) return 表[名];
+        /* 兼容“玄霜·神锋 Lv12”这种带后缀的实例名 */
+        const 基 = 名.replace(/\s*[｜|]?\s*Lv\s*\d+\s*$/i, '').trim();
+        return 表[基] || '';
+    }
+
     /** 身上装备 2×2 四宫格：空位虚线灰框，有装备按品阶上色 */
     function 身上装备格HTML(我) {        let html = '<div class="分区标题">身上装备</div>';
         html += '<div class="装备格">';
@@ -1803,6 +1814,11 @@
             const 装 = id ? 四界.角色.装备表项(我, id) : null;
             html += '<button type="button" class="装备格格' + (装 ? (' 品-' + 品质类(装.品质)) : ' 空') +
                 '" data-操作="看装备" data-部位="' + 部位 + '">';
+            /* v1.53.1：有美术图的装备，把图标当半透明底纹铺在卡面底部，文字仍在上层 */
+            if (装) {
+                const 图 = 装备美术(装);
+                if (图) html += '<span class="格图" style="background-image:url(' + 图 + ')"></span>';
+            }
             html += '<span class="格部位">' + 部位 + '</span>';
             html += '<span class="格名">' + (装 ? 转义(装.名称) : '空') + '</span>';
             if (装) {

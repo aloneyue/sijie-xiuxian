@@ -731,8 +731,22 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .装备格格:active { background: var(--底3); }
 .装备格格 .格部位 {
   position: absolute; left: 10px; top: 7px;
+  z-index: 2;
   font-size: 11.5px; color: var(--字弱); letter-spacing: 1px;
 }
+/* v1.53.1：装备美术图当底纹——铺满卡面、不挡字、不抢品阶色边框 */
+.装备格格 .格图 {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-position: center 58%;
+  background-size: 88% auto;
+  background-repeat: no-repeat;
+  opacity: .26;
+  pointer-events: none;
+  z-index: 0;
+}
+.装备格格 > span:not(.格图) { position: relative; z-index: 1; }
 .装备格格 .格名 {
   font-size: 14px; font-weight: 600; line-height: 1.3;
   word-break: break-all; max-height: 2.7em; overflow: hidden;
