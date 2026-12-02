@@ -5,3 +5,10 @@ docs/_*.png
 
 # 依赖（本项目零依赖，留一份防呆）
 node_modules/
+
+# ---- 2026-12-02：瘦身 ----
+# 打包产物每版 1MB，调试版 / APK / QA 截图更大，都不再进版本库
+dist/四界_调试版.html
+*.apk
+qa/
+android/app/src/main/assets/www/四界*
